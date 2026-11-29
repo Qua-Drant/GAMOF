@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite the paper below."
+title: "GAMOF: A Geometry-Aware Multimodal Optimisation Framework for Updating Open-Source Building Footprints"
+authors:
+  - family-names: Feng
+    given-names: Yujia
+  - family-names: Pi
+    given-names: Yingdong
+  - family-names: Huang
+    given-names: Xu
+license: MIT
+repository-code: "https://github.com/Qua-Drant/GAMOF"
+preferred-citation:
+  type: article
+  title: "GAMOF: A Geometry-Aware Multimodal Optimisation Framework for Updating Open-Source Building Footprints"
+  authors:
+    - family-names: Feng
+      given-names: Yujia
+    - family-names: Pi
+      given-names: Yingdong
+    - family-names: Huang
+      given-names: Xu
+  notes: "Citation details will be updated upon publication."

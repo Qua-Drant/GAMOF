@@ -1,0 +1,204 @@
+{
+  "inputs": {
+    "image": "Dataset/test/cross_domain_gz/gz_006/image.tif",
+    "buildings": "Dataset/test/cross_domain_gz/gz_006/osm.gpkg",
+    "dsm": "Dataset/test/cross_domain_gz/gz_006/dsm.tif",
+    "model": "models/rsbuilding_whu_sim.cuda_fp32.onnx",
+    "id_field": "building_id",
+    "source": "OSM",
+    "layer": "osm",
+    "roi": "Dataset/test/cross_domain_gz/gz_006/coverage.gpkg"
+  },
+  "crs": "EPSG:32649",
+  "vertical_datum": "WGS84 ellipsoidal height",
+  "visualize": false,
+  "image": {
+    "bands": [
+      1
+    ],
+    "stretch_percentiles": [
+      0,
+      100
+    ],
+    "fixed_radiometry": false
+  },
+  "height": {
+    "consistency_drop_m": 5.0,
+    "roof": {
+      "quantile": 0.9,
+      "erosion_m": 0.5
+    },
+    "preserve_existing_on_support_failure": true
+  },
+  "alignment": {
+    "enabled": true,
+    "coarse_offsets_m": [
+      -9,
+      -6,
+      -3,
+      0,
+      3,
+      6,
+      9
+    ],
+    "boundary_spacing_m": 1,
+    "interior_spacing_m": 1,
+    "dispersion": "std",
+    "gradient_weight": 1.0,
+    "height_weight": 20.0,
+    "step_m": 1,
+    "levels": 2,
+    "beam_width": 12,
+    "decay": 0.3,
+    "workers": 16,
+    "backend": "auto",
+    "rotation_step_deg": 1.0,
+    "rotation_range_deg": 5.0,
+    "use_consensus": true,
+    "consensus_parameters": {
+      "edge_distance_m": 2,
+      "min_shared_edge_m": 0,
+      "overlap_tolerance_m2": 0.25,
+      "low_rise_height_m": 15,
+      "ground_buffer_m": 5,
+      "ground_sample_spacing_m": 5,
+      "ground_samples_per_building": 24,
+      "ground_ransac_threshold_m": 2,
+      "ground_ransac_trials": 200,
+      "ground_ransac_seed": 20260909,
+      "min_ground_samples": 12,
+      "min_anchor_count": 3,
+      "translation_tolerance_m": 2,
+      "rotation_tolerance_deg": 2,
+      "max_relative_energy_loss": 0.02
+    },
+    "safe_update_enabled": true,
+    "safe_update_existing_only": true,
+    "tau_update": 5.0,
+    "min_optical_support_ratio": 0.75,
+    "min_dsm_support_ratio": 1.0,
+    "confidence_enabled": true,
+    "confidence_medium_gain": 10.0,
+    "confidence_high_gain": 30.0,
+    "confidence_medium_margin": 0.1,
+    "confidence_high_margin": 0.5,
+    "confidence_medium_max_translation_m": 8.0,
+    "confidence_medium_max_rotation_deg": 4.0
+  },
+  "dl": {
+    "quality_filter": {
+      "enabled": true,
+      "min_area_m2": 20.0,
+      "max_area_m2": 20000.0,
+      "max_roof_variance_m2": 100.0,
+      "shape_distance": 6.0,
+      "min_reference_count": 20,
+      "smoothing_m": 0.5,
+      "max_area_change": 0.1,
+      "partition_overlap_enabled": false
+    },
+    "preoptimized": false,
+    "input_dimensions": {
+      "batch_size": 1,
+      "height": 512,
+      "width": 512
+    },
+    "overlap_cpu": false,
+    "block_size": 512,
+    "overlap_ratio": 0.25,
+    "threshold": 0.5,
+    "bands": [
+      1
+    ],
+    "mean": [
+      123.675,
+      116.28,
+      103.53
+    ],
+    "std": [
+      58.395,
+      57.12,
+      57.375
+    ],
+    "stretch_percentiles": [
+      2,
+      98
+    ],
+    "output_kind": "probabilities",
+    "expected_channels": 3,
+    "foreground_channel": 1,
+    "split_necks_px": 0
+  },
+  "acm": {
+    "enabled": true,
+    "method": "spf_orientation",
+    "drlse_alpha": 1.0,
+    "mu": 0.035,
+    "alpha_spf": 1.32,
+    "lambda_len": 0.4,
+    "dt": 1.0,
+    "epsilon": 1.5,
+    "finsler_weight": 0.8,
+    "max_iter": 60,
+    "iou_high": 0.75,
+    "iou_low": 0.5,
+    "padding_px": 30,
+    "gaussian_kernel": 9,
+    "gaussian_sigma": 2.0,
+    "gradient_scale": 15.0,
+    "spf_epsilon": 1e-05,
+    "spf_power": 0.5,
+    "advection_gain": 1.25,
+    "workers": 8,
+    "backend": "auto",
+    "tile_size_m": 512,
+    "neighbor_halo_m": 5,
+    "overlap_tolerance_m2": 0.25,
+    "regularization_enabled": true,
+    "regularization_tolerance_m": 0.75,
+    "regularization_angle_tolerance_deg": 20,
+    "regularization_max_vertex_shift_m": 2,
+    "regularization_max_area_change": 0.15,
+    "guarded_refinement_enabled": true,
+    "guarded_refinement_existing_only": true,
+    "refinement_evidence_min_gain": 0.0,
+    "refinement_evidence_max_loss": 0.0,
+    "preserve_existing_on_rejection": true,
+    "existing_support_fallback_enabled": true,
+    "regularization_complexity_guard_enabled": false,
+    "regularization_method": "legacy",
+    "layered_osm_fallback_enabled": false
+  },
+  "export": {
+    "shp": false
+  },
+  "experiment": {
+    "experiment_id": "M1_DRAFT",
+    "region": "GuangZhou",
+    "seed": 20260909,
+    "split": "cross_domain",
+    "osm_fraction": 1.0,
+    "save_intermediates": false,
+    "visualize": false,
+    "deduplicate_osm": true,
+    "dataset_root": "Dataset",
+    "tile_id": "gz_006",
+    "dataset_group": "cross_domain",
+    "diagnostics_enabled": true,
+    "preprocessing_version": "standalone_raw_v1"
+  },
+  "evaluation": {
+    "matching_iou": 0.5,
+    "boundary_spacing_m": 0.5,
+    "truth_unit": "automatic_buildings",
+    "truth_group_field": null,
+    "prediction_id_field": "building_id",
+    "truth_id_field": "building_id",
+    "deduplicate": "exact",
+    "object_boundary_policy": "reference_core",
+    "bootstrap_samples": 0,
+    "confidence": 0.95,
+    "seed": 20260909,
+    "roi_object_policy": "representative_point_complete"
+  }
+}

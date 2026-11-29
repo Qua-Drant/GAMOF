@@ -1,0 +1,107 @@
+{
+  "protocol_id": "gamof-final-development-round-v1",
+  "declared_before_execution": "2026-10-18T10:26:46.277627+08:00",
+  "phase": "development",
+  "region": "Brooklyn",
+  "allow_formal_execution": false,
+  "parent_protocol": "configs/sam3_backbone/development_v2.json",
+  "parent_results": "results/20261016_sam3_gamof_development_v2",
+  "supplement_results": "results/20261016_sam3_gamof_development_supplement_v1",
+  "output_root": "results/20261018_final_development_round_v1",
+  "scope": "Exactly the unchanged 29 development tiles and six parent prior scenarios. No formal tile execution or prediction/metric access. Reference may be used for diagnosis and evaluation only.",
+  "incumbent": "guarded_overlap",
+  "candidate_configurations": [
+    "guarded_overlap",
+    "single_prior_evidence",
+    "roof_ring_evidence"
+  ],
+  "new_variant_limit": 2,
+  "finite_budget": "The only final development round, at most these two variants over the unchanged 29 tiles and six prior scenarios. Lock the selected configuration or incumbent immediately after this complete round; no further variants, thresholds or configuration adjustments. Phase3 remains unauthorized.",
+  "replay_requirement": "Before any new variant, replay all 174 unchanged incumbent post-registration pipelines against saved registered geometry and collision events; require exact identity/source/owner/native/OSM geometry and roof equality. Unit regressions also check disabled scorer equality. No neural inference; A reuses unchanged registration, B reruns rigid search and consensus with the fixed new objective.",
+  "common_design": {
+    "consensus_enabled": true,
+    "native_registration": false,
+    "native_regularization": false,
+    "native_contour_deformation": false,
+    "existing_acm": "Keep the existing ACM evolution and every nonrigid numeric parameter unchanged. Do not add or adjust any nonrigid refinement module. Existing ACM evidence comparisons inherit the same registration objective.",
+    "inputs": "Exactly the unchanged parent global sampled P0, common native instance cache, immutable append whitelist and original owner identity in all processing contexts. Multi-prior alternatives remain excluded.",
+    "numerical_parameters": "All original support/confidence/collision/height/ACM weights and thresholds retained. Only the fixed optional roof-ring term and explicitly stated single-prior shape gate bypass differ. No tuning or sweeps.",
+    "collision_rule": "No new conflict against the preceding valid geometries at each stage and immutable original append during regional assembly, using unchanged 0.25 square metre tolerance. Native geometries and all original identities/owners remain immutable.",
+    "failure_rule": "Missing/nonfinite optical, DSM, roof or ring support, RPC window failures, inadmissible evidence, or new collisions preserve the last valid geometry and identity. Never delete a record or substitute a zero missing-data reward.",
+    "no_candidate_validation_filter": true,
+    "no_method_level_merge_arbitration": true,
+    "no_reference_in_runtime": true
+  },
+  "variants": {
+    "single_prior_evidence": {
+      "relax_single_prior_geometry": true,
+      "roof_ring_score": false,
+      "rule": "Only candidate alternatives verified to overlap exactly one original global sampled prior may bypass select_refinement topology_changed/rejected_low_iou/gray_zone. Valid Polygon/MultiPolygon still required. Require strict original optical/DSM evidence improvement versus registered baseline and current ACM incumbent, finite support with no loss and unchanged minima, and the unchanged neighbor collision gate. Preserve OSM UID and owner. Do not add candidate filtering, multiple-prior merging or learned arbitration. Registration unchanged and reused."
+    },
+    "roof_ring_evidence": {
+      "relax_single_prior_geometry": true,
+      "roof_ring_score": true,
+      "rule": "Same single-prior limited shape-gate change as A (the diagnosed largest blocked group, 537 candidates), plus S_new = S_old + 20 * max(0, moving eroded-roof DSM Q90 - moving exterior 5m-ring DSM median). Fixed 1m interior sampling approximation, half-metre erosion, roof quantile .9, buffer5m and weight20 inherited from existing height/scoring parameters. Recompute both sample sets at every rigid pose; cached DSM window includes outer ring. Require baseline and proposal roof/ring support at existing min_dsm_support_ratio=1. Missing reward cannot become0. Component score adds median per-object reward, matching median object dispersion penalty. Rerun rigid registration, local consensus and the original downstream ACM and evidence guards; no additional contour or parameter change. Ring means geometry.buffer(5).difference(geometry), including eligible hole-rim regions, matching the prior diagnostic definition; it is not restricted to exterior shells. Roof and ring each require at least four sampled points with valid support."
+    }
+  },
+  "evaluation": {
+    "contract": "Unchanged parent P0, native predictions, 29-tile ROI, T_auto, clip-first area F1, IoU>=0.5 one-to-one object F1, population 1m BF1 with 0.25m spacing.",
+    "primary_metrics": [
+      "area_f1",
+      "object_f1",
+      "boundary_f1"
+    ],
+    "fixed_pairs": "Lock the original full-prior Raw OSM 586 TP identity/reference pairs, then retain the same identities present in each sampled prior. Expected N: full586, sparse25 seed20261016 139, sparse10 seed20261016 60, sparse25 seed20261017 150, sparse10 seed20261017 57, empty0. A missing prior identity has IoU0; retained identities outside representative-point ROI retain actual fixed-pair IoU and are separately counted.",
+    "material_iou_change": 0.05,
+    "detections": "Report fixed prior identity IoU>=0.5 against its original reference separately from any-source detection of those fixed references. Also report global TP/FP/FN, true prior deletion and representative-point ROI exit.",
+    "legacy_controls": [
+      "old_full",
+      "old_osm_only",
+      "old_consensus_off"
+    ],
+    "legacy_role": "Unified descriptive full-prior reevaluation of saved predictions only; not new selection candidates or single-factor causal attribution.",
+    "supplementary_prediction_grouping": "configs/sam3_backbone/prediction_grouping_evaluation_v1.json: preregistered geometry-only prediction evaluation view, not runtime merging; implementation/ synthetic tests only now. Execute on all methods only if Phase3 is separately authorized."
+  },
+  "selection": {
+    "numerical_comparison_tolerance": 1e-12,
+    "eligibility": "In EVERY NONEMPTY prior scenario, all three primary F1 metrics and fixed-prior-pair mean IoU must be finite and no lower than incumbent guarded_overlap; the number of fixed pairs with IoU decrease >=0.05 relative to Raw OSM must be no higher than incumbent. All source/identity/original-owner/native-geometry/last-valid-fallback/no-new-conflict invariants must pass and consensus must remain enabled.",
+    "empty_prior": "No fixed-pair statistic exists. Exclude empty from minimum-gain ranking. Require native identities and exact geometries unchanged and all three F1 values equal to the same native/append baseline within 1e-12.",
+    "ranking_among_eligible": [
+      "maximize the minimum primary-metric gain relative to same-scenario append over the FIVE NONEMPTY scenarios only",
+      "maximize full-prior object_f1",
+      "maximize full-prior boundary_f1",
+      "maximize full-prior area_f1",
+      "prefer incumbent guarded_overlap on an exact tie",
+      "use stable configuration name to resolve any remaining exact tie"
+    ],
+    "if_no_new_variant_eligible": "Lock unchanged guarded_overlap and end development immediately. No further variants, tuning, or deferral.",
+    "final_configuration_requires_user_confirmation": false,
+    "formal_execution_authorized": false,
+    "lock_after_this_round": true
+  },
+  "after_formal_evaluation": "If Phase3 is later authorized, only implementation defects supported by explicit logs may be repaired with disclosure; no thresholds, configuration changes or additional model selection. Formal results cannot select configurations.",
+  "admission_diagnostic": {
+    "scope": "results/20261018_final_development_round_v1/diagnostics/pair_diagnostic_scope.json",
+    "primary_population": "current guarded_overlap OSM endpoints versus native SAM3, single-prior geometry_gate_rejected discordant pairs",
+    "rule_written_before_diagnostic": "n>=30 and >=5 source tiles; either SAM3-win cluster-bootstrap 95% lower bound>0.5, or preregistered current-feature source_tile LOTO ROC-AUC>=0.70 and its cluster-bootstrap 95% lower bound>0.65. Raw-OSM or multi-prior evidence alone cannot authorize A.",
+    "n": 289,
+    "source_tiles_n": 25,
+    "sam_win_fraction": 0.6020761245674741,
+    "sam_win_lower": 0.4925837020956834,
+    "sam_win_condition": false,
+    "model": "pair_current",
+    "auc": 0.7648675662168916,
+    "auc_lower": 0.6701466249120526,
+    "auc_upper": 0.8435271904167949,
+    "qualifies": true,
+    "qualifying_basis": "paired current optical/DSM/native-confidence and reference-free pair geometry separability; no learned weights, predictions, classifier thresholds or reference labels are deployed into runtime",
+    "metrics": "results/20261018_final_development_round_v1/diagnostics/pair_sensor_current_separability_metrics.csv"
+  },
+  "roof_ring_scoring": {
+    "enabled": true,
+    "buffer_m": 5.0,
+    "quantile": 0.9,
+    "erosion_m": 0.5,
+    "weight": 20.0
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": "gamof-context-matched-native-append-v1",
+  "status": "predeclared_parameter_free_comparison_before_formal_truth_scoring",
+  "date": "2026-10-14",
+  "method": "osm_sam3_context_matched_append",
+  "helper_path": "Paper/scripts/evaluate_context_matched_fusion_20261014.py",
+  "identity_helper_path": "Paper/scripts/evaluate_frozen_m1_owned_20261014.py",
+  "selection": "Read DL acceptance from completed full and protected tile common/osm_sam3_zero_overlap.gpkg before quality/alignment; both use identical regional whitelist and immutable source-tile OSM processing context including outside-owner records.",
+  "equivalence_requirement": "Compare full/protected raw UID, source, order and WKB directly for every tile; same regional membership and processing context.",
+  "regional_export": "Unchanged original selected-owner OSM plus region-locked raw SAM3 rows accepted by that exact source tile context; preserve UID/source/owner/raw WKB and original order; do not append outside-owner context OSM.",
+  "acceptance_operation": "Inherit exact runner fuse_polygons zero-positive-area-overlap and accepted-candidate exact-topological-duplicate order; no independent geometric repair or membership tuning.",
+  "mapping_policy": "coherent_roof_fallback_v1",
+  "primary_metrics": [
+    "area_f1",
+    "object_f1",
+    "boundary_f1_at_1m"
+  ],
+  "primary_truth": "T_auto",
+  "formal_sensitivity_truth": [
+    "T_part",
+    "T_existing"
+  ],
+  "aggregate": "equal-weight region mean; mean(area F1, object F1, BF1) unchanged",
+  "cohorts": "recompute fixed missing and initial matched OSM cohorts using unchanged selected-owner phase prior and canonical ROI; never reuse old denominator",
+  "existing_owner_regional_append": "Preserve and label separately; this control adds matched processing context to isolate net quality/geometry effect.",
+  "parameters_tuned": false,
+  "geometry_processing": [
+    "none; copy original geometry only"
+  ],
+  "truth_used_for_acceptance": false,
+  "tests_passed": 5
+}

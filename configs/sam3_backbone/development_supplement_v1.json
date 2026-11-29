@@ -1,0 +1,52 @@
+{
+  "protocol_id": "gamof-sam3-development-supplement-v1",
+  "phase": "development",
+  "allow_formal_execution": false,
+  "parent_protocol": "configs/sam3_backbone/development_v2.json",
+  "parent_results": "results/20261016_sam3_gamof_development_v2",
+  "output_root": "results/20261016_sam3_gamof_development_supplement_v1",
+  "configuration_status": "provisional_until_user_confirmation",
+  "automatic_configuration_selection": false,
+  "reference_and_metrics": "Unchanged parent 29-tile Brooklyn development ROI, T_auto, per-polygon ROI clipping before union, one-to-one IoU>=0.5, population BF1 at 1m with 0.25m samples.",
+  "new_candidate": {
+    "name": "guarded_overlap_native_regularized",
+    "parent": "guarded_overlap",
+    "scenarios": "All six predeclared parent prior scenarios, with unchanged seeds and memberships",
+    "eligible_geometries": "DL additions and OSM replacements whose actual final geometry still equals the recorded common SAM3 candidate; eligibility is based only on identity and geometry, never truth.",
+    "proposal": "One fit_boundary_lines(base, base) proposal; no alternative generator or parameter sweep",
+    "parameter_source": "Existing M1 acm configuration values, copied without numerical changes",
+    "tolerance_m": 0.75,
+    "angle_tolerance_deg": 20.0,
+    "max_vertex_shift_m": 2.0,
+    "max_relative_area_change": 0.15,
+    "minimum_iou_with_base": 0.75,
+    "data_guard": "Finite strictly improved existing registration score; optical/DSM support finite, no lower than base, and satisfying existing 0.75/1.0 support minima; same optical/DSM weights 1/20. Missing support or any rejected proposal retains base geometry.",
+    "geometry_guard": "Valid polygon, same component/hole topology, bounded IoU/area/shift, same IDs/source/original owner. Global increased-neighbor-overlap guard uses existing acm tolerance and cascades rollback until safe.",
+    "context": "DL uses original source tile; adopted OSM uses original OSM owner tile. Both proposal and base use the same optical/DSM/RPC context.",
+    "comparison": "Report all three primary metrics against both parent and same-scenario append, plus identity/fallback counts. Do not automatically replace the user's final configuration."
+  },
+  "attribution_control": {
+    "name": "guarded_overlap_osm_legacy_regularization",
+    "scope": "Full prior on the same 29 development tiles only; attribution control, not automatic candidate selection",
+    "only_algorithm_switch": "Restore acm.regularization_enabled=True using the existing legacy method/parameters during OSM refinement; native additions remain protected by the original native geometry invariant.",
+    "execution": "Reuse identical parent registered stage and inputs. First replay disabled regularization to verify the saved parent tile geometry, then enable the single switch. Use unchanged evidence/roof/collision guards, and the original append frame for regional guard.",
+    "purpose": "Separate the OSM branch regularization removed by the original global switch from changes specific to SAM3 boundaries. No threshold tuning."
+  },
+  "diagnostics": {
+    "methods": ["Raw OSM", "append", "guarded_overlap"],
+    "new_precision": "TP among formal DL additions / number of formal DL additions; also separately report precision for additions matching fixed missing references",
+    "missing": "Development reference coverage by the original full selected-owner prior union <0.1; denominator fixed across the three methods",
+    "prior_pairs": "Raw OSM formal one-to-one TP pairs fixed for subsequent IoU deltas; real missing IDs get zero, ROI exclusion is recorded separately",
+    "gain_loss": "Report continuous positive/negative/zero IoU deltas and the existing +/-0.05 material-change convention",
+    "replacement_quality": "Confirm the 18 actual SAM3 geometries in the final regional map, then compare fixed reference IoU against original P0 and the guarded parent. Unmatched original objects are separately anchored to their original best-overlap reference for diagnosis only.",
+    "oracle": "Post-hoc best candidate IoU against an unchanged original reference anchor, only within the already declared single-prior-overlap proposal set. Diagnostic upper bound; never used by an acceptance gate or configuration selection.",
+    "legacy": "Freshly reevaluate old development full/osm_only/no_consensus vectors under the same original prior identities, raw native registry, ROI, reference and metric code; quantify processing-context, source and stage differences rather than mixing old scores."
+  },
+  "timing": {
+    "scope": "29 complete full-prior selected GAMOF runs with registration reuse disabled; existing native SAM3 inference cache remains shared",
+    "parameters_and_outputs": "Same algorithm settings and stage/diagnostic output switches as the selected Phase2 pipeline",
+    "report": "Per-tile observed pipeline and stage seconds; mean/median/range/sum. Keep cached child times and observed complete replay separate. SAM3 neural inference time is excluded, not estimated.",
+    "consistency": "Verify replay identities and geometries against the saved parent tile outputs; investigate any difference before presenting timings."
+  },
+  "final_configuration": "The user decides after this supplement. Only after that confirmation is the configuration locked; formal evaluation may not tune thresholds or change configuration."
+}

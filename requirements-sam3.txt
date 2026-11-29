@@ -1,0 +1,11 @@
+# Optional: SAM 3 native-instance extraction (Code.experiments.sam3_backbone.produce_native_cache).
+# Requires an NVIDIA GPU with bfloat16 support.
+# 1) Install a CUDA build of PyTorch following https://pytorch.org/get-started/locally/
+#    and the requirements of the official SAM 3 repository.
+# 2) Clone the official SAM 3 repository at the commit used in the paper and install it:
+#      git clone https://github.com/facebookresearch/sam3.git
+#      git -C sam3 checkout 2345a4ad109ac29c569da749c91d84f10dc08c40
+#      pip install -e sam3
+# 3) Request access to the official SAM 3 checkpoint (sam3.pt) from Meta as described in the
+#    SAM 3 repository, then pass it via --checkpoint. No weights are distributed here.
+torch

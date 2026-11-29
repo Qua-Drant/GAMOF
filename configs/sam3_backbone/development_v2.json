@@ -1,0 +1,59 @@
+{
+  "protocol_id": "gamof-sam3-development-v2",
+  "declared_before_execution": "2026-10-16",
+  "phase": "development",
+  "allow_formal_execution": false,
+  "tiles": ["bk_005", "bk_014", "bk_015", "bk_028", "bk_029", "bk_030", "bk_044", "bk_045", "bk_046", "bk_060", "bk_061", "bk_062", "bk_063", "bk_076", "bk_077", "bk_078", "bk_079", "bk_080", "bk_092", "bk_093", "bk_094", "bk_095", "bk_096", "bk_108", "bk_109", "bk_110", "bk_111", "bk_122", "bk_123"],
+  "region": "Brooklyn",
+  "cache_root": "${GAMOF_NATIVE_CACHE_ROOT}",
+  "registry_root": "${GAMOF_DEVELOPMENT_REGISTRY_ROOT}",
+  "mapping_policy": "coherent_roof_fallback_v1",
+  "output_root": "results/20261016_sam3_gamof_development_v2",
+  "prior_contract": "Original selected-owner OSM identities for these 29 tiles only; the same retained global identities are used in every processing context and in append. Never use updated geometry to reassign owner.",
+  "stress_scenarios": [
+    {"name": "full", "fraction": 1.0, "seed": 20261016},
+    {"name": "sparse25_s20261016", "fraction": 0.25, "seed": 20261016},
+    {"name": "sparse10_s20261016", "fraction": 0.10, "seed": 20261016},
+    {"name": "sparse25_s20261017", "fraction": 0.25, "seed": 20261017},
+    {"name": "sparse10_s20261017", "fraction": 0.10, "seed": 20261017},
+    {"name": "empty", "fraction": 0.0, "seed": 20261016}
+  ],
+  "sampling": "Use existing osm_subset: deterministic seed-and-building-ID random order, floor(N*fraction), nested fractions for each seed. This is sampling, not file integrity checking. The reference and ROI never change.",
+  "candidate_configurations": ["guarded", "guarded_overlap"],
+  "common_design": {
+    "backbone": "SAM3 native instances from the existing shared cache",
+    "append_rule": "Retain every selected prior identity and append every common SAM3 candidate with zero positive-area overlap with the original scenario prior; preserve appended native geometry and identity throughout.",
+    "consensus_enabled": true,
+    "consensus_guard": "Compare each shared-pose proposal against that object's independent pose using the same data score and support; retain the independent pose on missing, nonfinite or weaker evidence/support.",
+    "failure_guard": "On unusable support or failed proposals retain the last valid geometry for every source; log the reason. No deletion of an append-baseline identity.",
+    "native_regularization": false,
+    "native_registration": false,
+    "native_contour_deformation": false,
+    "native_quality_screening": false,
+    "numerical_parameters": "Retain the existing declared registration/height/contour numeric settings; change only the documented mechanism and safety switches. No evaluation-driven threshold search."
+  },
+  "overlap_alternative": {
+    "enabled_only_in": "guarded_overlap",
+    "proposal": "Original mapped SAM3 geometry overlapping exactly one scenario OSM identity; retain that OSM identity and compare through the same evidence, topology and neighbor-collision gates.",
+    "ambiguous_multiple_prior_overlap": "reject proposal",
+    "acceptance": "Strict improvement over the current valid geometry under the existing data scorer and existing safety gates; no truth used in a decision."
+  },
+  "ablations_full_prior_only": ["no_consensus", "dsm_score_off", "no_contour_deformation"],
+  "ablation_parent": "guarded",
+  "evaluation": {
+    "reference": "results/study_20260929/truth/Brooklyn/truth.gpkg:T_auto",
+    "roi": "Union of original coverage of the 29 development tiles",
+    "area": "Code.metrics.area_metrics; polygon ROI clip before union",
+    "object": "Code.evaluation.prepare/match_pairs; IoU >= 0.5, one-to-one maximum-total-IoU",
+    "boundary": "Existing population BF1, full instance rings including FP/FN; spacing 0.25 m and primary tolerance 1.0 m",
+    "primary_metrics": ["area_f1", "object_f1", "boundary_f1"]
+  },
+  "selection": {
+    "eligibility": "All three primary metrics must be finite and no lower than same-scenario append in EVERY declared scenario; all identity, native-geometry and rollback invariants must pass. Only consensus-enabled candidate configurations can be selected.",
+    "numerical_comparison_tolerance": 1e-12,
+    "ranking_among_eligible": ["maximize the minimum primary-metric gain across all scenarios", "maximize full-prior object_f1", "maximize full-prior boundary_f1", "maximize full-prior area_f1", "prefer guarded over guarded_overlap on an exact tie"],
+    "if_none_eligible": "Report no eligible configuration. Do not relax the rule or proceed to formal evaluation.",
+    "consensus_claim": "Report the paired development ablation even if negative or null; do not call consensus an independently proven contribution without supporting evidence."
+  },
+  "after_formal_evaluation": "Only logged implementation defects may be repaired; no threshold or configuration changes, with paper disclosure. Formal evaluation requires a new user confirmation."
+}

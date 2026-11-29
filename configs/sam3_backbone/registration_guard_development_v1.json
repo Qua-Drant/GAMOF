@@ -1,0 +1,63 @@
+{
+  "protocol_id": "gamof-registration-guard-development-v1",
+  "declared_before_execution": "2026-10-17T00:47:09+08:00",
+  "phase": "development",
+  "region": "Brooklyn",
+  "allow_formal_execution": false,
+  "parent_protocol": "configs/sam3_backbone/development_v2.json",
+  "parent_results": "results/20261016_sam3_gamof_development_v2",
+  "supplement_results": "results/20261016_sam3_gamof_development_supplement_v1",
+  "output_root": "results/20261017_registration_guard_development_v1",
+  "scope": "Exactly the unchanged 29 development tiles and six parent prior scenarios. No formal tile execution or prediction/metric access. Reference may be used for diagnosis and evaluation only.",
+  "incumbent": "guarded_overlap",
+  "candidate_configurations": ["guarded_overlap", "restore_object", "restore_pair", "restore_partial"],
+  "new_variant_limit": 3,
+  "finite_budget": "One preregistered batch of these three mechanisms over the six unchanged development scenarios. No further variants, threshold changes or score-driven revisions. If none improves within the eligibility constraints, retain guarded_overlap and end development; final configuration awaits user confirmation.",
+  "replay_requirement": "Before any new mechanism runs, reconstruct all 174 parent registered frames and collision events exactly from saved consensus snapshots and roof checks, then replay the unchanged remaining guarded_overlap pipeline and require exact ID/source/owner/geometry agreement with every saved parent output. Completed historical outputs remain read-only.",
+  "common_design": {
+    "initial_B": "Original initial_roofs, including the immutable global sampled prior identities and native append geometries in each processing context.",
+    "safe_S": "Current guarded registered geometry after its ordered collision fallback. Every already accepted S update is retained during the recovery mechanism.",
+    "proposal_P": "Existing actual post-consensus, roof-supported proposal before the original registered collision backstop. No new neural inference or rigid search.",
+    "eligibility": "Only OSM identities with an explicit registered new_neighbor_collision_restored_previous event, actual S equal to B, and P different from B. Native identities and original owners never change.",
+    "consensus_enabled": true,
+    "native_regularization": false,
+    "native_registration": false,
+    "native_contour_deformation": false,
+    "numerical_parameters": "All parent weights, support/confidence/height/ACM parameters and overlap tolerance remain unchanged.",
+    "collision_rule": "For each affected unordered pair, overlap(new_i,new_j) <= overlap(B_i,B_j) + 0.25 square metres. Compare against immutable B, including all owner-external context and native append neighbors. Never accumulate tolerance relative to S or an intermediate state. Final whole-frame and regional checks remain enabled.",
+    "evidence_rule": "Use the same scorer on original B geometry, frozen original roof height, and the same sensor context; obtain actual B-to-proposal rigid pose from verified geometry rather than stale fallback metadata. Require finite evidence, gain > existing tau_update and >= existing confidence_medium_gain, optical/DSM support at least the original support and existing minima, and the existing medium translation/rotation magnitude limits unless the existing high-confidence score/margin class applies. Inherit and explicitly label the original search margin as parent ambiguity evidence; never report it as a newly measured partial-pose margin.",
+    "rigid_verification": "Corresponding B/P vertices must reconstruct the proposal under rotate-about-original-centroid plus translate to within 1e-6 metres (roundoff verification only). Otherwise preserve S.",
+    "failure_rule": "Any unavailable/nonfinite evidence, failed rigid verification, insufficient support or conflict retains the preceding valid geometry and identity. No deletion.",
+    "downstream": "Recheck roof support and run the identical guarded_overlap ACM/native-alternative and final regional assembly machinery with unchanged parameters and original owner selection. No SAM3 boundary regularization."
+  },
+  "variants": {
+    "restore_object": {
+      "rule": "Start from S. Sort independently admissible full P proposals by actual data-score gain descending, then stable ID. Accept one object only if safe against every current neighbor relative to B. Repeat over still-unaccepted proposals until no acceptance; never withdraw an S update or an accepted recovery. Each ID is accepted at most once."
+    },
+    "restore_pair": {
+      "rule": "Start with restore_object closure. Among still-unaccepted full proposals, consider mutually interacting pairs; both endpoints must independently pass the same evidence rule. Sort by summed gain descending then sorted IDs. Accept both jointly only if all affected pairs are safe against B, including the changed pair and all other current neighbors. After a pair acceptance rerun object closure, and continue to a fixed point; each ID is accepted at most once."
+    },
+    "restore_partial": {
+      "rule": "Start with restore_object closure. For each remaining reverted OSM, generate only two rigid motions by multiplying original B-to-P translation and rotation by parent decay^1 and decay^2 (0.3 and 0.09, inherited from decay=0.3 and levels=2). Re-evaluate actual data evidence, support, magnitude and collision gates for each. Sort admissible shortened proposals by gain descending, then stable ID, then larger fraction on an exact tie. Accept a safe proposal, at most one per ID, repeating until no acceptance. No vertex interpolation, new tolerance or step-size search."
+    }
+  },
+  "evaluation": {
+    "contract": "Unchanged parent P0, native predictions, 29-tile ROI, T_auto, clip-first area F1, IoU>=0.5 one-to-one object F1, population 1m BF1 with 0.25m spacing.",
+    "primary_metrics": ["area_f1", "object_f1", "boundary_f1"],
+    "fixed_pairs": "Lock the original full-prior Raw OSM 586 TP identity/reference pairs, then retain the same identities present in each sampled prior. Expected N: full586, sparse25 seed20261016 139, sparse10 seed20261016 60, sparse25 seed20261017 150, sparse10 seed20261017 57, empty0. A missing prior identity has IoU0; retained identities outside representative-point ROI retain actual fixed-pair IoU and are separately counted.",
+    "material_iou_change": 0.05,
+    "detections": "Report fixed prior identity IoU>=0.5 against its original reference separately from any-source detection of those fixed references. Also report global TP/FP/FN, true prior deletion and representative-point ROI exit.",
+    "legacy_controls": ["old_full", "old_osm_only", "old_consensus_off"],
+    "legacy_role": "Unified descriptive full-prior reevaluation of saved predictions only; not new selection candidates or single-factor causal attribution."
+  },
+  "selection": {
+    "numerical_comparison_tolerance": 1e-12,
+    "eligibility": "In EVERY NONEMPTY prior scenario, all three primary F1 metrics and fixed-prior-pair mean IoU must be finite and no lower than incumbent guarded_overlap; the number of fixed pairs with IoU decrease >=0.05 relative to Raw OSM must be no higher than incumbent. All source/identity/original-owner/native-geometry/last-valid-fallback/no-new-conflict invariants must pass and consensus must remain enabled.",
+    "empty_prior": "No fixed-pair statistic exists. Exclude empty from minimum-gain ranking. Require native identities and exact geometries unchanged and all three F1 values equal to the same native/append baseline within 1e-12.",
+    "ranking_among_eligible": ["maximize the minimum primary-metric gain relative to same-scenario append over the FIVE NONEMPTY scenarios only", "maximize full-prior object_f1", "maximize full-prior boundary_f1", "maximize full-prior area_f1", "prefer incumbent guarded_overlap on an exact tie", "use stable configuration name to resolve any remaining exact tie"],
+    "if_no_new_variant_eligible": "Retain guarded_overlap, end the finite development batch, report all evidence and await final user confirmation. No further variants or delay.",
+    "final_configuration_requires_user_confirmation": true,
+    "formal_execution_authorized": false
+  },
+  "after_formal_evaluation": "Only implementation defects with logged evidence may be repaired, with disclosure. No threshold or configuration changes. Phase3 requires separate explicit user confirmation."
+}

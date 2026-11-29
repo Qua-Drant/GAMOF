@@ -1,0 +1,34 @@
+{
+  "status": "prospective_integration_protocol_before_truth_scoring",
+  "date": "2026-10-14",
+  "evidence": "29-development-tile native mapping diagnostic; no truth or OSM read; 578 of 3621 image-supported raw instances produced invalid or topologically altered per-vertex DEM geometry",
+  "unchanged": [
+    "native masks, scores and IDs",
+    "checkpoint and official source",
+    "raw image pixels",
+    "shared window and regional candidate selection",
+    "three-route common mapping"
+  ],
+  "diagnostic_policy": "reject_invalid",
+  "primary_integration_policy_to_validate": "coherent_roof_fallback_v1",
+  "coherent_policy": {
+    "trigger": "original per-vertex DEM inverse geometry is nonfinite, invalid or changes native component/hole topology",
+    "coarse_mapping": "entire instance at finite downsampled DSM median elevation",
+    "roof_estimation": "one DSM quantile estimate inside coarse ground polygon eroded by 0.5 m",
+    "roof_quantile": 0.9,
+    "erosion_m": 0.5,
+    "min_samples": 4,
+    "min_valid_fraction": 0.8,
+    "min_inside_raster_area_fraction": 0.8,
+    "final_mapping": "all native instance vertices use the same estimated roof height",
+    "final_checks": "finite valid original component/hole topology and the same support/sample thresholds",
+    "if_support_or_geometry_fails": "explicit candidate-level mapping rejection, original UID and failed geometries retained",
+    "valid_original_dem_geometry": "unchanged",
+    "ground_make_valid": false,
+    "height_estimation_rounds": 1,
+    "parameters_source": "pre-existing M1 roof q90/erosion and support/sample conventions; not selected using development or formal truth"
+  },
+  "state_reporting": "model/cache success is distinct from partial mapping rejections and zero mappable candidates after failures; never relabel mapping failures as legitimate empty neural predictions",
+  "comparison": "Both mapping policies are diagnosed separately. SAM3 standalone, simple OSM fusion and full GAMOF share the same selected policy before any GAMOF-only quality or geometry stages.",
+  "accuracy_claim": "No evidence yet that roof fallback positions are more accurate; this is a predeclared sensor/topology integration hypothesis. Formal locking follows development checks."
+}

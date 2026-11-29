@@ -1,0 +1,11 @@
+# conda env create -f environment.yml && conda activate gamof
+# Versions are those of the environment in which the tests and public reproduction were verified.
+# The optional SAM 3 extraction stage additionally needs requirements-sam3.txt (CUDA GPU, bf16).
+name: gamof
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt

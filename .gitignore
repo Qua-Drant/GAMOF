@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Test fixtures and temporary files
+/scratch/
+
+# Data, weights and outputs are never committed
+/data/
+/Dataset/
+/results/
+/outputs/
+/figures_out/
+GAMOF_public_data_*/
+*.zip
+*.tif
+*.tiff
+*.gpkg
+*.shp
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.env

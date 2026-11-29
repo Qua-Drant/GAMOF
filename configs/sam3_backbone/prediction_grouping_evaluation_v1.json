@@ -1,0 +1,53 @@
+{
+  "protocol_id": "gamof-prediction-grouping-evaluation-v1",
+  "declared_before_execution_date": "2026-10-18",
+  "status": "preregistered_optional_phase3_supplement_not_executed",
+  "allow_formal_execution_now": false,
+  "reference_used_for_rule_design_or_grouping": false,
+  "role": "Supplementary evaluation view only. This is not method-level merging or arbitration and never changes saved predictions, owners, model parameters, configuration selection, or primary single-object results.",
+  "implementation": "Code.evaluation.prediction_grouping_view",
+  "prediction_view": "geometry_grouped_v1",
+  "shared_across_methods": "Use exactly the same geometry-only algorithm and numerical constants for every method, region and reference layer. Never branch on OSM, SAM3, source, confidence, roof height, reference agreement or method name.",
+  "assembly_and_population_order": [
+    "Use the already assembled regional predictions for exactly the authorized phase and selected-owner split; resolve tile replicas upstream by the existing owner/native identity rules.",
+    "Use a projected CRS with metre axes. Never combine distinct regions or development/formal splits.",
+    "Select each original complete polygon by representative_point covered_by the declared ROI. Do not clip polygon geometry, move its owner, or add any outside-ROI context object.",
+    "Perform existing exact-topology deduplication of this selected population; the lexically first explicit member ID is canonical and all duplicate IDs remain in the alias mapping.",
+    "Lock that canonical member population before grouping. Do not select the grouped view again by its representative points or clip its objects.",
+    "Apply the preregistered bounded geometry grouping once, without any reference input. Each canonical selected member belongs to exactly one output group."
+  ],
+  "inheritance": {
+    "source": "Archive/preprocess/preprocessing.py:group_reference",
+    "inherited_exactly": ["contact_ratio=0.10", "min_contact_m=1.0", "hardcoded_overlap_fraction=0.10", "max_orientation_delta_deg=30", "max_parts=8", "max_area_m2=2500", "max_span_m=80", "minimum-rectangle direction modulo 90 degrees", "descending contact-ratio-plus-overlap edge order", "reject touching MultiPolygon components"],
+    "deliberate_evaluation_only_differences": [
+      "No Elevation field or max_height_delta_m=15 check: comparable heights are not available for every prediction method.",
+      "No reference part IDs, reference mapping or original reference construction is read or changed.",
+      "Group IDs directly JSON-encode sorted explicit member IDs; no content or file hashes.",
+      "Preserve original singleton geometry and holes; do not force MultiPolygon, orient rings, repair, snap, simplify or fill holes."
+    ]
+  },
+  "rule": {
+    "contact_ratio": 0.10,
+    "min_contact_m": 1.0,
+    "min_overlap_fraction": 0.10,
+    "max_orientation_delta_deg": 30.0,
+    "max_parts": 8,
+    "max_area_m2": 2500.0,
+    "max_span_m": 80.0
+  },
+  "edge_definition": "Only exactly intersecting original canonical polygons are considered; distance tolerance is zero, with no buffering, snapping or positive gap allowance. Let c=length(boundary(A) intersection boundary(B)), r=c/min(perimeter(A),perimeter(B)), o=area(A intersection B)/min(area(A),area(B)); retain an edge iff ((c>=1 m and r>=0.10) or o>=0.10) and direction_delta<=30 degrees. Directions are longest minimum-rotated-rectangle edge angles modulo 90 degrees, delta=min(abs(a-b),90-abs(a-b)). All exterior and interior rings contribute to boundary and perimeter. Point touching alone has zero c and o and creates no edge; containment uses the same overlap rule, with no special source or size class.",
+  "agglomeration": "Sort retained original edges by decreasing r+o, then the two sorted original member IDs. Make one pass. For an edge between different current groups, union the original member geometries and accept the join only if every cap holds: number of canonical members<=8, union area<=2500 square metres, maximum axis-aligned x/y span<=80 m, and no resulting MultiPolygon components touch each other's boundaries. A rejected edge is not retried and geometry edges are not recomputed from group unions. Chains may join transitively only while the aggregate caps hold; this is not unrestricted connected components. Original singleton objects remain unchanged even if they individually exceed a cap or have touching multipart components; no splitting or deletion occurs.",
+  "geometry_semantics": "Use exact polygon union inside each accepted evaluation group. Do not convex-hull, fill holes, regularize, split originals or resolve conflicting method geometries. Containment can remove redundant interior boundaries in this sensitivity view. Remaining holes are preserved, except where another member's original geometry actually covers them. The union of all group geometries equals the union of the locked canonical member population.",
+  "stable_identity": "Every group, including singletons, has ID 'PG:' followed by compact JSON encoding of sorted canonical original IDs. Preserve member_id, canonical_member_id, group_id, and is_exact_alias in a complete mapping. Ordering and grouping must be invariant to input row order and nongeometry attributes.",
+  "reference_evaluation": {
+    "layers": ["T_auto", "T_existing", "T_part"],
+    "reference_policy": "Independently apply the existing representative-point/complete-geometry/exact-dedup policy to each unchanged reference layer. Do not group, relabel, merge layers or use any reference geometry to construct prediction groups. Label every supplementary row with its original reference layer and prediction_view=geometry_grouped_v1.",
+    "object_metrics": "Match the locked group view directly to each locked reference population with the existing IoU>=0.5 one-to-one matcher; report group TP, FP, FN, precision, recall and F1. Do not pass the grouped view through any evaluator that repeats ROI membership selection.",
+    "group_duplicate_policy": "Record group_n before deduplication and group_exact_duplicate_n. Apply the same existing exact-topology deduplication to the grouped scoring population, choosing the lexically first group ID, and preserve duplicate-group aliases in evaluation outputs rather than silently losing their member mappings.",
+    "area_metrics": "Reuse that method's freshly evaluated original full-input canonical clip-each-polygon-to-ROI-then-union area scores for the same reference layer and ROI. Do not recompute area from the ROI-selected grouping view. Grouping does not justify a new area denominator.",
+    "boundary_metrics": "Evaluate complete boundary rings of the locked deduplicated group geometries directly against each locked reference population with the unchanged population BF1 sampling and tolerances. Group union removes internal shared/overlapped boundaries; report this grouped BF1 only alongside, never in place of, original single-object BF1."
+  },
+  "required_outputs": ["original primary single-object metrics", "supplementary grouped metrics separately labelled by method, region, truth and prediction_view", "original input/ROI-eligible/exact-alias/canonical-member counts", "group count before and after group exact deduplication", "group-size distribution and maximum group size", "member and exact-alias mappings", "edge contact/overlap/orientation values and accept/reject reasons", "unchanged input and grouped-member union check"],
+  "interpretation_limits": "Prediction-side grouping changes the output unit and boundary population, and existing reference groupings use different construction semantics. It is a prespecified granularity sensitivity, not a claim that touching or overlapping buildings are semantically identical. Source-neutral geometry rules do not imply symmetry between prediction and reference construction. Large chains, cap-dependent edge ordering, retained oversized singletons, multipart geometry and hole contacts must remain visible in the census. Never choose a rule, threshold, reference layer or candidate configuration from these scores.",
+  "validation_this_round": "Synthetic geometry invariants only. No real reference scores, formal predictions or formal evaluation are read or run for this protocol before Phase3 authorization."
+}
