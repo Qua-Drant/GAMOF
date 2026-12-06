@@ -40,12 +40,12 @@
 
 ## 问题动机与方法架构
 
-持续维护 OpenStreetMap（OSM）等众源开源建筑数据库面临双重耦合挑战：一方面需消除存量矢量因异源底图误差与斜视卫星**建筑高程投影差**造成的平面偏移与边界失真；另一方面需补录快速建设区域中漏绘的新建建筑——且全过程不能破坏既有 OSM 实体标识符（ID）谱系，也不能因阴影或高程噪声误改原本准确的存量记录。
+持续维护 OpenStreetMap（OSM）等众源开源建筑数据库面临双重耦合挑战：一方面需消除存量矢量因异源底图误差产生的平面偏移与边界失真（而在常规正射影像 DOM 上直接提取轮廓时，斜视卫星成像下的**建筑高程投影差**仍会使屋顶轮廓相对真实地面基底发生水平偏移）；另一方面需补录快速建设区域中漏绘的新建建筑——且全过程不能破坏既有 OSM 实体标识符（ID）谱系，也不能因阴影或高程噪声误改原本准确的存量记录。
 
 | 技术路线 | 偏移修正 | 边界贴合 | 新建补全 | 存量 OSM ID 延续 |
 | :--- | :---: | :---: | :---: | :---: |
 | **原始 OSM（`Raw OSM`）** | 否（保留历史底图偏移） | 不同贡献者精度参差不齐 | 否（存在更新滞后与漏绘） | 完整保留（100%） |
-| **纯影像提取（`SAM 3` / 分割网络）** | 不适用（脱离既有地图） | 斜视成像下屋顶相对基底偏移 | 是（零样本或监督实例发现） | 丢失（无既有实体关联） |
+| **独立提取（`SAM 3` / 分割网络）** | 不适用（脱离既有地图） | 共用同源地面反投影实例（`SAM 3`）或纯影像轮廓；未对存量边界做几何精化 | 是（零样本或监督实例发现） | 丢失（无既有实体关联） |
 | **朴素追加（`OSM + SAM 3`）** | 否（既有偏移原样保留） | 存量轮廓未经精修 | 是（补充零重叠实例） | 存量部分保留 |
 | **GAMOF（本文方法）** | **顾及高程投影差的刚体配准 + 邻域共识** | **受控主动轮廓精化 + 一对一核验融合** | **是（锁定零重叠补录集 $\mathcal{A}_0$）** | **门控守护下完整延续** |
 
@@ -63,7 +63,7 @@ GAMOF 将前端候选实例提取与米制地面空间中的多模态几何优�
 
 ## 实验亮点与公开图表
 
-GAMOF 在预登记正式实验协议（[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json)）下横跨 **Brooklyn（布鲁克林）**、**Dandong（丹东）**、**Guangzhou（广州）** 三个异质城市研究区开展评测（共 **153** 个 400 m 归属瓦片、**22** 种评测方法与变体、**16** 种区域对比方法）。下文全部图表与指标数字均由公开数据包 [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) 经 `Paper/scripts/reproduce_tables.py` 与 `Paper/scripts/build_qualitative_figures_20261006.py` 确定性复算导出，无需任何受限商业数据。
+GAMOF 在预登记正式实验协议（[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json)）下横跨 **Brooklyn（布鲁克林）**、**Dandong（丹东）**、**Guangzhou（广州）** 三个异质城市研究区开展评测（共 **153** 个正式评测 400 m 归属瓦片：Brooklyn **120** 个、Dandong **22** 个、Guangzhou **11** 个；**22** 种评测方法与变体；**16** 种区域对比方法）。下文全部图表与指标数字均由公开数据包 [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) 经 `Paper/scripts/reproduce_tables.py` 与 `Paper/scripts/build_qualitative_figures_20261006.py` 确定性复算导出，无需任何受限商业数据。
 
 ### 三城核心定量对比（论文主表 Table 3）
 
@@ -90,6 +90,9 @@ GAMOF 在预登记正式实验协议（[`configs/sam3_backbone/formal_v1.json`](
 | | **GAMOF** | **73.53** | **46.25** | **32.82** | **96.1** | **0.7198** |
 | | *Delta (vs. OSM + SAM 3)* | *+1.95* | *+1.25* | *+7.64* | — | — |
 
+- **$P_1$ 分群保留率与固定配对追踪口径区分（表 3 vs. 表 4）：** 表 3 中 **$P_1$ Retention (%)** 定义为初始由 `Raw OSM` 匹配的参考建筑（$P_1$）在最终区域图中仍被**任意来源预测记录**（含修订后的存量记录或新增补录实例）匹配（$\mathrm{IoU} \ge 0.5$）的比例，**$P_1$ Mean IoU** 在全部 $P_1$ 参考建筑上计算最终匹配 IoU 均值并将未检出参考建筑计为 `0`（例如 Brooklyn 上 GAMOF 为 `98.5%`、`0.7145`）。下方折叠块中的 **表 4** 则按持久记录 ID **固定追踪更新前每一对原始 `Raw OSM`—参考建筑配对**，仅对被删除记录计 `0`，保留记录即使更新后 $\mathrm{IoU} < 0.5$ 仍按实际 IoU 计入（例如 Brooklyn 的 `2151` 对固定配对均值为 `0.7197`）。
+- **先验引导对比方法复现与文献出处：** 表 3–4 中的 `He et al.`（[He et al., 2023](https://doi.org/10.3390/rs15051443)，DOI：`10.3390/rs15051443`）与表 4 中的 `Vargas-Munoz et al.`（[Vargas-Muñoz et al., 2019](https://doi.org/10.1016/j.isprsjprs.2018.11.010)，DOI：`10.1016/j.isprsjprs.2018.11.010`）均为 GAMOF 团队在完全相同的研究区瓦片、评估 ROI 与评测协议下独立实现的复现结果（详见 [`NOTICE.md`](NOTICE.md)）。
+
 ### 综合排名热力图与配对增益对比（图 6 与图 5）
 
 <p align="center">
@@ -109,7 +112,7 @@ GAMOF 在预登记正式实验协议（[`configs/sam3_backbone/formal_v1.json`](
 
 #### 更新前固定匹配存量对的逐栋几何修订统计（论文主表 Table 4）
 
-对更新前已匹配的固定“存量 OSM—参考建筑”配对（`N`）逐栋追踪几何变化，评估单栋修订安全性（实质改善 `gain`：$\Delta\mathrm{IoU} \ge +0.05$；实质退化 `loss`：$\Delta\mathrm{IoU} \le -0.05$，含误删记录）：
+按持久记录 ID 固定追踪更新前已匹配的每一对“原始 `Raw OSM`—参考建筑”配对（`N`），评估单栋修订安全性（`Mean IoU` 对被删除记录计 `0`，对保留记录取更新后实际 IoU；实质改善 `gain`：$\Delta\mathrm{IoU} \ge +0.05$；实质退化 `loss`：$\Delta\mathrm{IoU} \le -0.05$，含删除记录；`He et al.` [[DOI: 10.3390/rs15051443](https://doi.org/10.3390/rs15051443)] 与 `Vargas-Munoz et al.` [[DOI: 10.1016/j.isprsjprs.2018.11.010](https://doi.org/10.1016/j.isprsjprs.2018.11.010)] 均为本团队在同协议下的复现结果）：
 
 | 研究区 | 方法 | $N$ | Mean IoU | Deleted | Improved | Degraded | Gain $n$ (%) | Loss $n$ (%) | Undetected |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -176,22 +179,24 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
 
 ## 路径 A（免受限数据复现论文图表）
 
-1. 从本仓库 GitHub Release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) 下载 `GAMOF_public_data_v1.0.zip` 并解压至仓库外部目录。公开包内含：
+1. 从本仓库 GitHub Release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) 下载 `GAMOF_public_data_v1.0.zip` 并解压至**仓库外部目录**（将下方示例中的 `DATA_ROOT` 指向该解压目录）。公开包内含：
    - 清洗后的三城 OSM 建筑提取数据（`osm/`）；
    - Brooklyn、Dandong、Guangzhou 三个研究区全部 22 种对比方法的地面空间预测矢量（`predictions/`，共 66 个 GeoPackage）；
-   - 400 m 正方形处理瓦片网格（`tiles/*/processing_tiles.gpkg`）及瓦片公开元数据（`tiles/metadata_public.csv`）；
+   - 400 m 正方形处理瓦片网格（`tiles/*/processing_tiles.gpkg`）及瓦片公开元数据（`tiles/metadata_public.csv`，共索引 **182** 个瓦片：包含 **153** 个正式评测瓦片——Brooklyn **120** 个、Dandong **22** 个、Guangzhou **11** 个——以及不参与正式评测的 **29** 个 Brooklyn 开发校准瓦片 `brooklyn_dev`）；
    - 已保存的正式评测汇总统计表（`formal_v1/`）。
 
    其中 `MANIFEST.csv` 列出了包内全部文件清单，`methods.csv` 给出了方法内部 ID 与论文方法名称的对应关系。
 
-2. 重新生成图 5、6、8、9、11（`--en-svg` 导出英文矢量图，`--zh3-svg` 导出中文矢量图）：
+2. 在仓库根目录下重新生成图 5、6、8、9、11（`--en-svg` 导出英文矢量图，`--zh3-svg` 导出中文矢量图）：
 
    ```bash
+   DATA_ROOT="/path/to/GAMOF_public_data_v1.0"
+
    python Paper/scripts/build_qualitative_figures_20261006.py --en-svg \
-       --data-root GAMOF_public_data_v1.0 --output figures_out/en
+       --data-root "$DATA_ROOT" --output figures_out/en
 
    python Paper/scripts/build_qualitative_figures_20261006.py --zh3-svg \
-       --data-root GAMOF_public_data_v1.0 --output figures_out/zh
+       --data-root "$DATA_ROOT" --output figures_out/zh
    ```
 
    图 7 与图 10 需要受许可限制的正射影像与参考真值标注，脚本会自动跳过并输出提示说明。
@@ -199,11 +204,14 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
 3. 重新计算论文主表 3–4 的全部数值（若本地备有手稿表格目录，亦可传入 `--paper-tables` 逐位核验全部补充材料汇总表）：
 
    ```bash
-   python Paper/scripts/reproduce_tables.py --data-root GAMOF_public_data_v1.0
-   python Paper/scripts/reproduce_tables.py --data-root GAMOF_public_data_v1.0 --paper-tables <manuscript>/tables
+   python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT"
+
+   # 可选：若备有手稿 tables/ 目录，逐位比对全部补充材料汇总表
+   PAPER_TABLES="/path/to/manuscript/tables"
+   python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT" --paper-tables "$PAPER_TABLES"
    ```
 
-由于参考真值标注不可二次分发，路径 A 直接基于公开包中保存的汇总统计量复算论文图表，而非重新相对受限真值打分。公开包中保存的各方法预测矢量可直接检视，也可通过 `python run.py evaluate --prediction ... --truth ...` 与您自有的参考真值数据进行精度评估。
+由于参考真值标注不可二次分发，路径 A 直接基于公开包中保存的汇总统计量复算论文图表，而非重新相对受限真值打分。公开包中保存的各方法预测矢量可直接检视，也可通过 `python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"` 与您自有的参考真值数据进行精度评估。
 
 ---
 
@@ -222,7 +230,7 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
        --crs EPSG:32650 --image scene.tif --dsm dsm.tif --osm buildings.osm --roi roi.gpkg
    ```
 
-   该命令会生成 `Dataset/metadata.csv`、`Dataset/regions/<region>/`，以及每个瓦片对应的 `image.tif`、`dsm.tif`、`osm.gpkg`、`ownership.gpkg`、`coverage.gpkg` 与 `processing_extent.gpkg`（可选参数 `--bands` 指定从 1 开始计数的影像波段；可选参数 `--dev-fraction` 按确定性连续网格带划分开发集比例，论文在一个研究区上设为 `0.20`）。代码遵循论文工作区布局约定：请在仓库根目录下运行命令，并保持 `Dataset/` 位于仓库根目录。单瓦片运行器还会自动检查 `Dataset/truth/<tile_id>.gpkg`（图层名 `buildings`）；若您备有参考真值建筑轮廓，可放入该位置，仅用于精度评估。
+   该命令会生成 `Dataset/metadata.csv`、`Dataset/regions/MyCity/`，以及每个瓦片对应的 `image.tif`、`dsm.tif`、`osm.gpkg`、`ownership.gpkg`、`coverage.gpkg` 与 `processing_extent.gpkg`（可选参数 `--bands` 指定从 1 开始计数的影像波段；可选参数 `--dev-fraction` 按确定性连续网格带划分开发集比例，论文在一个研究区上设为 `0.20`）。代码遵循论文工作区布局约定：请在仓库根目录下运行命令，并保持 `Dataset/` 位于仓库根目录。单瓦片运行器还会检查可选的参考真值文件 `Dataset/truth/mc_001.gpkg`（图层名 `buildings`）；若您备有参考真值建筑轮廓，可放入该位置，仅用于精度评估。
 
 2. **提取 SAM 3 原生实例缓存。**
    - 按锁定提交（`2345a4ad109ac29c569da749c91d84f10dc08c40`）克隆并安装官方 SAM 3 仓库（详见 [`requirements-sam3.txt`](requirements-sam3.txt)）。
@@ -230,27 +238,42 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
    - 对每个瓦片运行实例提取：
 
      ```bash
+     SAM3_REPO="/path/to/sam3"
+     SAM3_CKPT="/path/to/sam3.pt"
+     CACHE_ROOT="results/20261206_native_cache"
+
      python -m Code.experiments.sam3_backbone.produce_native_cache \
-         --sam3-repo <sam3 checkout> --checkpoint <sam3.pt> --tile mc_001 --output-root results/<date>_native_cache
+         --sam3-repo "$SAM3_REPO" --checkpoint "$SAM3_CKPT" \
+         --tile mc_001 --output-root "$CACHE_ROOT"
      ```
 
    文本提示词（`building`）、置信度阈值（`0.5`）以及 `512` px 窗口 / `384` px 步长的滑动窗口协议均已在代码中固定锁定。
 
-3. **执行 GAMOF 多模态几何优化。** 基于生成的原生实例缓存逐瓦片运行几何阶段：
+3. **执行 GAMOF 逐瓦片几何优化（自有数据单瓦片入口 vs. 论文正式协议入口）。** 基于原生实例缓存运行逐瓦片执行器：
 
    ```bash
-   python -m Code.experiments.sam3_backbone.run_cached_tile --tile mc_001 \
-       --cache results/<date>_native_cache/mc_001/cache.json --output-root results/<date>_gamof --phase test
+   GAMOF_OUT="results/20261206_gamof_tiles"
+
+   python -m Code.experiments.sam3_backbone.run_cached_tile \
+       --tile mc_001 --cache "$CACHE_ROOT/mc_001/cache.json" \
+       --output-root "$GAMOF_OUT" --phase test
    ```
 
-   - 基础科学参数定义于 [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json)。
-   - 论文正式锁定的 `guarded_overlap` 配置覆盖项（启用邻域共识、在存量轮廓上启用受控主动轮廓形变、启用一对一重叠替换备选、关闭边界规则化后处理）由 `Code/experiments/sam3_backbone/formal_v1.py::job_configuration` 在代码中自动施加。
-   - 跨瓦片归属拼接与区域级成果组装由 [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) 完成。
+   - **`run_cached_tile` 的真实行为（上方自有数据逐瓦片默认入口）：** [`Code/experiments/sam3_backbone/run_cached_tile.py`](Code/experiments/sam3_backbone/run_cached_tile.py) 以 [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) 为基础配置，默认采用 `--variant full` 与 `--mapping-policy reject_invalid`，保留候选质量过滤（`dl.quality_filter.enabled = true`）及 ACM 后边界规则化（`acm.regularization_enabled = true`）；其中 `--phase test` 仅用于数据集划分检查（将 `--phase development` 限制在 29 个 `brooklyn_dev` 开发校准瓦片上）与运行阶段标记，**不会自动调用 `formal_v1.py::job_configuration`**。
+   - **与论文正式基准方案（`formal_v1.py` 中 `guarded_overlap`）的配置差异：** 论文汇报的正式基准实验由独立协议入口 [`Code/experiments/sam3_backbone/formal_v1.py`](Code/experiments/sam3_backbone/formal_v1.py)（`--protocol configs/sam3_backbone/formal_v1.json`）驱动；其 `formal_v1.py::job_configuration` 虽同样基于 `M1_pipeline_config.json`，但显式施加了以下 `run_cached_tile` 默认未启用的正式覆盖项：
+     1. 采用 `--mapping-policy coherent_roof_fallback_v1` 地面反投影回退策略；
+     2. 加载区域级锁定的新增候选白名单（`native_append_whitelist.json`）与一对一重叠替换备选表（`alternatives.json` → `acm.native_instance_alternatives`）；
+     3. 启用原生实例安全守卫（`native_safety`、`alignment.native_safety`、`acm.native_safety_enabled`），严格限定仅对既有 OSM 足迹执行刚体配准与主动轮廓形变（`geometry_update_existing_only = true`、`deformation_existing_only = true`），并在高程支撑不足时保留全部足迹（`preserve_all_on_support_failure = true`）；
+     4. 关闭旧版 DL 质量过滤（`dl.quality_filter.enabled = false`）并关闭 ACM 后边界规则化（`acm.regularization_enabled = false`）。
+   - **跨瓦片区域归属拼接：** 单瓦片运行完成后，由 [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) 独立执行基于归属瓦片（ownership）的区域级成果拼接。
 
 4. **精度评估**（可选，需自备参考真值轮廓）：
 
    ```bash
-   python run.py evaluate --prediction <buildings.gpkg> --truth <reference.gpkg>
+   PRED_GPKG="$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"
+   REF_GPKG="Dataset/truth/mc_001.gpkg"
+
+   python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"
    ```
 
 <details>
@@ -262,7 +285,7 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
 
 - `${GAMOF_SAM3_REPO}`、`${GAMOF_SAM3_CHECKPOINT}` 与 `${GAMOF_EXTERNAL_ROOT}`；
 - `${GAMOF_NATIVE_CACHE_ROOT}`（SAM 3 原生实例缓存根目录）、`${GAMOF_FORMAL_REGISTRY_ROOT}` 与 `${GAMOF_DEVELOPMENT_REGISTRY_ROOT}`（公共候选注册表目录）；
-- `${GAMOF_LOCK_SOURCE_CONFIGURATION}`：正式运行锁定科学配置所参照的开发阶段作业配置路径；该科学配置本身已由 [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) 与 `Code/experiments/sam3_backbone/formal_v1.py::job_configuration` 中的覆盖项在仓内代码完整复现；
+- `${GAMOF_LOCK_SOURCE_CONFIGURATION}`：正式运行锁定科学配置所参照的开发阶段作业配置路径；该科学配置本身在代码中由 [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) 结合 `Code/experiments/sam3_backbone/formal_v1.py::job_configuration` 中的正式覆盖项共同定义；
 - `GAMOF_RECORDED_WORKSPACE_ROOTS`：`evaluate_formal_v1.py` 重新读取历史保存记录时解析的工作区根目录环境变量（以 `;` 分隔）。
 
 协议文件中的所有科学超参数与判别阈值均保持原样未改动。完整重跑该协议需具备受许可限制的原始输入数据。

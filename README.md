@@ -39,12 +39,12 @@
 
 ## Why GAMOF and Method Overview
 
-Maintaining open-source building inventories such as OpenStreetMap (OSM) requires resolving two coupled challenges simultaneously: **correcting planimetric shifts and boundary distortions** in existing records (under off-nadir satellite relief displacement and heterogeneous digitisation baselines) and **completing unmapped buildings** — without breaking persistent OSM identifiers or corrupting already accurate footprints.
+Maintaining open-source building inventories such as OpenStreetMap (OSM) requires resolving two coupled challenges simultaneously: **correcting planimetric shifts and boundary distortions** in existing records (where conventional orthophoto extraction still leaves elevated roof outlines horizontally displaced from ground bases under off-nadir satellite viewing geometry, while historical OSM baselines carry uneven digitisation offsets) and **completing unmapped buildings** — without breaking persistent OSM identifiers or corrupting already accurate footprints.
 
 | Paradigm | Offset Correction | Boundary Fidelity | Missing Completion | OSM ID Continuity |
 | :--- | :---: | :---: | :---: | :---: |
 | **Raw OSM** | No (retains base-map shifts) | Uneven across contributors | No (update lag & omissions) | Preserved (100%) |
-| **Pure Extraction (`SAM 3` / Seg)** | N/A (detached from prior map) | Roof-shifted under off-nadir relief | Yes (zero-shot / learned discovery) | Lost (no entity linkage) |
+| **Standalone Extraction (`SAM 3` / Seg)** | N/A (detached from prior map) | Shared ground-mapped instances (`SAM 3`) or image-only contours; no geometric revision of prior footprints | Yes (zero-shot / learned discovery) | Lost (no entity linkage) |
 | **Naive Append (`OSM + SAM 3`)** | No (existing shifts untouched) | Prior outlines left unrefined | Yes (zero-overlap additions) | Preserved on priors |
 | **GAMOF (Ours)** | **Relief-aware rigid + consensus** | **Guarded ACM + verified 1-to-1 fusion** | **Yes (locked zero-overlap set $\mathcal{A}_0$)** | **Preserved with quality gates** |
 
@@ -62,7 +62,7 @@ GAMOF decouples candidate extraction from metric multimodal geometry optimisatio
 
 ## Benchmark Highlights
 
-GAMOF is evaluated under a pre-registered protocol (`configs/sam3_backbone/formal_v1.json`) across **three heterogeneous urban regions** — **Brooklyn**, **Dandong**, and **Guangzhou** (**153** square 400 m ownership tiles, **22** evaluated methods and variants, **16** regional comparison methods). Every figure and table metric below is deterministically reproduced from the public data archive [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) via `Paper/scripts/reproduce_tables.py` and `Paper/scripts/build_qualitative_figures_20261006.py`.
+GAMOF is evaluated under a pre-registered protocol ([`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json)) across **three heterogeneous urban regions** — **Brooklyn**, **Dandong**, and **Guangzhou** (**153** formal evaluation 400 m ownership tiles: **120** in Brooklyn, **22** in Dandong, and **11** in Guangzhou; **22** evaluated methods and variants; **16** regional comparison methods). Every figure and table metric below is deterministically reproduced from the public data archive [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) via `Paper/scripts/reproduce_tables.py` and `Paper/scripts/build_qualitative_figures_20261006.py`.
 
 ### Main Regional Comparison (Table 3)
 
@@ -89,6 +89,9 @@ Comparison against representative baselines across all three study areas (`Delta
 | | **GAMOF** | **73.53** | **46.25** | **32.82** | **96.1** | **0.7198** |
 | | *Delta (vs. OSM + SAM 3)* | *+1.95* | *+1.25* | *+7.64* | — | — |
 
+- **$P_1$ cohort retention vs. fixed-pair tracking (Table 3 vs. Table 4):** In Table 3, **$P_1$ Retention (%)** is the proportion of reference buildings initially matched by `Raw OSM` ($P_1$) that remain matched ($\mathrm{IoU} \ge 0.5$) by **any prediction record** (existing or appended) in the final regional map, and **$P_1$ Mean IoU** averages matched IoU across all $P_1$ references while assigning `0` IoU to undetected $P_1$ references (e.g., Brooklyn GAMOF: `98.5%`, `0.7145`). By contrast, **Table 4** (in the collapsible section below) tracks each **fixed pre-update `Raw OSM`–reference pair** by persistent record identity, assigning `0` IoU only to deleted records while retaining post-update IoU even when it falls below `0.5` (e.g., Brooklyn GAMOF across `2151` fixed pairs: `0.7197`).
+- **Reproduced prior-guided baselines:** `He et al.` in Tables 3–4 ([He et al., 2023](https://doi.org/10.3390/rs15051443), DOI: `10.3390/rs15051443`) and `Vargas-Munoz et al.` in Table 4 ([Vargas-Muñoz et al., 2019](https://doi.org/10.1016/j.isprsjprs.2018.11.010), DOI: `10.1016/j.isprsjprs.2018.11.010`) are independent reproductions implemented and executed by the GAMOF team on the same study tiles, ROIs, and evaluation protocol (see [`NOTICE.md`](NOTICE.md)).
+
 ### Regional Performance Ranks & Paired Gains (Figs. 6 & 5)
 
 <p align="center">
@@ -108,7 +111,7 @@ Comparison against representative baselines across all three study areas (`Delta
 
 #### Fixed-Pair Revision on Pre-Update Matched Priors (Table 4)
 
-Tracking every fixed pre-update OSM–reference pair (`N`) isolates per-record revision safety (`gain`: $\Delta\mathrm{IoU} \ge +0.05$; `loss`: $\Delta\mathrm{IoU} \le -0.05$ including deleted records):
+Tracking every fixed pre-update `Raw OSM`–reference pair (`N`) by persistent record identity isolates per-record revision safety (`Mean IoU` assigns `0` to deleted records and retains actual post-update IoU on surviving records; `gain`: $\Delta\mathrm{IoU} \ge +0.05$; `loss`: $\Delta\mathrm{IoU} \le -0.05$ including deleted records; `He et al.` [[DOI: 10.3390/rs15051443](https://doi.org/10.3390/rs15051443)] and `Vargas-Munoz et al.` [[DOI: 10.1016/j.isprsjprs.2018.11.010](https://doi.org/10.1016/j.isprsjprs.2018.11.010)] are our team's reproductions under the shared protocol):
 
 | Region | Method | $N$ | Mean IoU | Deleted | Improved | Degraded | Gain $n$ (%) | Loss $n$ (%) | Undetected |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -175,34 +178,39 @@ Verified with Python 3.11 and the package versions pinned in [`requirements.txt`
 
 ## Path A: Reproduce Paper Figures and Tables
 
-1. Download `GAMOF_public_data_v1.0.zip` from the GitHub release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) and unzip it outside the repository. It contains:
+1. Download `GAMOF_public_data_v1.0.zip` from the GitHub release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) and unzip it to a directory outside the repository (set `DATA_ROOT` below to that unpacked directory). It contains:
    - the cleaned OSM extracts (`osm/`);
    - the saved ground-space predictions of all 22 compared methods for Brooklyn, Dandong, and Guangzhou (`predictions/`, 66 GeoPackages);
-   - the 400 m square processing-tile grid (`tiles/*/processing_tiles.gpkg`) and tile metadata (`tiles/metadata_public.csv`);
+   - the 400 m square processing-tile grid (`tiles/*/processing_tiles.gpkg`) and tile metadata (`tiles/metadata_public.csv`, which indexes **182** tiles in total: the **153** formal evaluation tiles — **120** in Brooklyn, **22** in Dandong, and **11** in Guangzhou — plus the **29** Brooklyn `brooklyn_dev` calibration tiles excluded from formal evaluation);
    - the saved aggregate evaluation statistics (`formal_v1/`).
 
    `MANIFEST.csv` lists every file and `methods.csv` maps method IDs to the names used in the paper.
 
-2. Rebuild Figs. 5, 6, 8, 9, and 11 (in English with `--en-svg`, or in Chinese with `--zh3-svg`):
+2. Rebuild Figs. 5, 6, 8, 9, and 11 from the repository root (in English with `--en-svg`, or in Chinese with `--zh3-svg`):
 
    ```bash
+   DATA_ROOT="/path/to/GAMOF_public_data_v1.0"
+
    python Paper/scripts/build_qualitative_figures_20261006.py --en-svg \
-       --data-root GAMOF_public_data_v1.0 --output figures_out/en
+       --data-root "$DATA_ROOT" --output figures_out/en
 
    python Paper/scripts/build_qualitative_figures_20261006.py --zh3-svg \
-       --data-root GAMOF_public_data_v1.0 --output figures_out/zh
+       --data-root "$DATA_ROOT" --output figures_out/zh
    ```
 
    Figs. 7 and 10 are skipped with a notice because they draw the licence-restricted orthophotos and reference annotations.
 
-3. Recompute the numbers in main Tables 3–4 (and, if you have the manuscript table files, verify every SI aggregate table value):
+3. Recompute the numbers in main Tables 3–4 (and, if you have the manuscript table files locally, cross-check every SI aggregate table value):
 
    ```bash
-   python Paper/scripts/reproduce_tables.py --data-root GAMOF_public_data_v1.0
-   python Paper/scripts/reproduce_tables.py --data-root GAMOF_public_data_v1.0 --paper-tables <manuscript>/tables
+   python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT"
+
+   # Optional: verify every SI table value against a local manuscript tables/ directory
+   PAPER_TABLES="/path/to/manuscript/tables"
+   python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT" --paper-tables "$PAPER_TABLES"
    ```
 
-The reference annotations cannot be redistributed. Path A therefore reproduces the figures and tables from the saved aggregate statistics; it does not re-score predictions against the reference. The saved prediction vectors can be inspected directly, or scored against your own reference footprints with `python run.py evaluate --prediction ... --truth ...`.
+The reference annotations cannot be redistributed. Path A therefore reproduces the figures and tables from the saved aggregate statistics; it does not re-score predictions against the reference. The saved prediction vectors can be inspected directly, or scored against your own reference footprints with `python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"`.
 
 ---
 
@@ -221,7 +229,7 @@ You need:
        --crs EPSG:32650 --image scene.tif --dsm dsm.tif --osm buildings.osm --roi roi.gpkg
    ```
 
-   This writes `Dataset/metadata.csv`, `Dataset/regions/<region>/`, and per-tile `image.tif`, `dsm.tif`, `osm.gpkg`, `ownership.gpkg`, `coverage.gpkg`, and `processing_extent.gpkg` (optional `--bands` selects 1-based image bands; optional `--dev-fraction` creates a deterministic contiguous grid-band dev/test split, set to `0.20` for one region in the paper). The code follows the paper's workspace layout: run commands from the repository root, with `Dataset/` at the root. The tile runner also checks for a per-tile reference file `Dataset/truth/<tile_id>.gpkg` (layer `buildings`). If you have reference footprints, put them there; they are used only for evaluation.
+   This writes `Dataset/metadata.csv`, `Dataset/regions/MyCity/`, and per-tile `image.tif`, `dsm.tif`, `osm.gpkg`, `ownership.gpkg`, `coverage.gpkg`, and `processing_extent.gpkg` (optional `--bands` selects 1-based image bands; optional `--dev-fraction` creates a deterministic contiguous grid-band dev/test split, set to `0.20` for one region in the paper). The code follows the paper's workspace layout: run commands from the repository root, with `Dataset/` at the root. The tile runner also checks for an optional per-tile reference file `Dataset/truth/mc_001.gpkg` (layer `buildings`); if you have reference footprints, put them there for evaluation only.
 
 2. **SAM 3 native instances.**
    - Install SAM 3 at the pinned commit (`2345a4ad109ac29c569da749c91d84f10dc08c40`; see [`requirements-sam3.txt`](requirements-sam3.txt)).
@@ -229,27 +237,42 @@ You need:
    - Run, for each tile:
 
      ```bash
+     SAM3_REPO="/path/to/sam3"
+     SAM3_CKPT="/path/to/sam3.pt"
+     CACHE_ROOT="results/20261206_native_cache"
+
      python -m Code.experiments.sam3_backbone.produce_native_cache \
-         --sam3-repo <sam3 checkout> --checkpoint <sam3.pt> --tile mc_001 --output-root results/<date>_native_cache
+         --sam3-repo "$SAM3_REPO" --checkpoint "$SAM3_CKPT" \
+         --tile mc_001 --output-root "$CACHE_ROOT"
      ```
 
    The prompt (`building`), confidence threshold (`0.5`), and the `512` px / `384` px stride window protocol are fixed in the code.
 
-3. **GAMOF geometry stages.** Run each tile on its cache:
+3. **GAMOF per-tile geometry execution (custom-data runner vs. paper formal protocol).** Run each tile on its cache via the per-tile executor:
 
    ```bash
-   python -m Code.experiments.sam3_backbone.run_cached_tile --tile mc_001 \
-       --cache results/<date>_native_cache/mc_001/cache.json --output-root results/<date>_gamof --phase test
+   GAMOF_OUT="results/20261206_gamof_tiles"
+
+   python -m Code.experiments.sam3_backbone.run_cached_tile \
+       --tile mc_001 --cache "$CACHE_ROOT/mc_001/cache.json" \
+       --output-root "$GAMOF_OUT" --phase test
    ```
 
-   - The scientific base parameters are in [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json).
-   - The paper's locked `guarded_overlap` overrides (consensus on, guarded contour deformation on existing footprints, overlap-replacement alternatives, no boundary regularisation) are applied in code by `Code/experiments/sam3_backbone/formal_v1.py::job_configuration`.
-   - [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) performs owner-based regional assembly.
+   - **What `run_cached_tile` executes (per-tile custom-data entry point above):** [`Code/experiments/sam3_backbone/run_cached_tile.py`](Code/experiments/sam3_backbone/run_cached_tile.py) loads base scientific parameters from [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) with `--variant full` and `--mapping-policy reject_invalid` by default, retains DL candidate quality filtering (`dl.quality_filter.enabled = true`) and post-ACM boundary regularisation (`acm.regularization_enabled = true`), and uses `--phase test` only for split checking (reserving `--phase development` for the 29 `brooklyn_dev` calibration tiles) and phase metadata tagging. **It does not call `formal_v1.py::job_configuration`.**
+   - **How the paper's locked benchmark (`guarded_overlap`) differs:** The formal benchmark reported in the paper is executed through [`Code/experiments/sam3_backbone/formal_v1.py`](Code/experiments/sam3_backbone/formal_v1.py) (`--protocol configs/sam3_backbone/formal_v1.json`). Its `formal_v1.py::job_configuration` starts from the same `M1_pipeline_config.json` base but applies explicit formal overrides not enabled by default in `run_cached_tile`:
+     1. uses `--mapping-policy coherent_roof_fallback_v1`;
+     2. loads the locked regional candidate append whitelist (`native_append_whitelist.json`) and one-to-one overlap-replacement alternatives (`alternatives.json` → `acm.native_instance_alternatives`);
+     3. enables native-instance safety checks (`native_safety`, `alignment.native_safety`, `acm.native_safety_enabled`), restricts rigid and contour updates to existing OSM footprints (`geometry_update_existing_only = true`, `deformation_existing_only = true`), and preserves all footprints on height-support failure (`preserve_all_on_support_failure = true`);
+     4. disables the legacy DL quality filter (`dl.quality_filter.enabled = false`) and disables post-ACM boundary regularisation (`acm.regularization_enabled = false`).
+   - **Regional assembly:** [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) performs owner-based regional stitching across tiles separately after per-tile execution.
 
 4. **Evaluation** (optional, needs reference footprints):
 
    ```bash
-   python run.py evaluate --prediction <buildings.gpkg> --truth <reference.gpkg>
+   PRED_GPKG="$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"
+   REF_GPKG="Dataset/truth/mc_001.gpkg"
+
+   python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"
    ```
 
 <details>
@@ -261,7 +284,7 @@ You need:
 
 - `${GAMOF_SAM3_REPO}`, `${GAMOF_SAM3_CHECKPOINT}`, and `${GAMOF_EXTERNAL_ROOT}`;
 - `${GAMOF_NATIVE_CACHE_ROOT}` (SAM 3 native caches), `${GAMOF_FORMAL_REGISTRY_ROOT}`, and `${GAMOF_DEVELOPMENT_REGISTRY_ROOT}` (common candidate registries);
-- `${GAMOF_LOCK_SOURCE_CONFIGURATION}`, the development job configuration that the formal run's scientific settings were locked against. The settings themselves are reproduced in code by [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) plus the overrides in `Code/experiments/sam3_backbone/formal_v1.py::job_configuration`;
+- `${GAMOF_LOCK_SOURCE_CONFIGURATION}`, the development job configuration that the formal run's scientific settings were locked against. The settings themselves are defined in code by [`configs/sam3_backbone/M1_pipeline_config.json`](configs/sam3_backbone/M1_pipeline_config.json) together with the formal overrides in `Code/experiments/sam3_backbone/formal_v1.py::job_configuration`;
 - `GAMOF_RECORDED_WORKSPACE_ROOTS`, an environment variable read by `evaluate_formal_v1.py` (`;`-separated) when it re-reads saved records.
 
 All scientific parameters and thresholds in the protocol files are unchanged. Re-executing this protocol end-to-end requires the licence-restricted inputs.

@@ -106,8 +106,8 @@
   <rect x="1005" y="182" width="73" height="36" rx="3" fill="#0F766E" fill-opacity="0.18" stroke="#0F766E" stroke-width="2.1"/>
   <text x="1041.5" y="204" text-anchor="middle" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="9.2" font-weight="700" fill="#0F766E">+ New A₀</text>
   <circle cx="874" cy="251.5" r="3" fill="#0F766E"/>
-  <text x="884" y="255" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.3" font-weight="500" fill="#0F172A">Arbitrate {Registered, ACM,</text>
-  <text x="884" y="271" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.0" font-weight="400" fill="#475569">1-to-1 SAM 3} under strict gates</text>
+  <text x="884" y="255" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.3" font-weight="500" fill="#0F172A">Arbitrate registered, ACM, and</text>
+  <text x="884" y="271" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.0" font-weight="400" fill="#475569">1-to-1 SAM 3 under strict gates</text>
   <circle cx="874" cy="293.5" r="3" fill="#0F766E"/>
   <text x="884" y="297" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.3" font-weight="500" fill="#0F172A">Preserve 100% of existing OSM</text>
   <text x="884" y="313" text-anchor="start" font-family='Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif' font-size="10.0" font-weight="400" fill="#475569">identifiers &amp; record ownership</text>
