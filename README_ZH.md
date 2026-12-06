@@ -163,7 +163,7 @@ GAMOF 在预登记正式实验协议（[`configs/sam3_backbone/formal_v1.json`](
 | 路径 | 适用目标 | 硬件需求 | 所需数据 | 核心入口脚本 |
 | :--- | :--- | :--- | :--- | :--- |
 | **[路径 A](#路径-a免受限数据复现论文图表)** | 免受限数据复现论文图 5、6、8、9、11 与主表 3–4 | 仅需 CPU（无需 GPU） | 仅需公开包 [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) | `Paper/scripts/build_qualitative_figures_20261006.py`<br>`Paper/scripts/reproduce_tables.py` |
-| **[路径 B](#路径-b在自有区域数据上运行-gamof)** | 在自有城市/区域影像与 DSM 上更新 OSM 建筑轮廓 | 几何优化用 CPU + SAM 3 提取需 CUDA GPU（`bf16`） | 含 RPC 光学卫星影像 + 米制 DSM + OSM 建筑矢量 + 单多边形 ROI + 官方 `sam3.pt` | `preprocess/preprocessing.py`<br>`Code.experiments.sam3_backbone.*`<br>`run.py` |
+| **[路径 B](#路径-b在自有区域数据上运行-gamof)** | 在自有城市/区域影像与 DSM 上更新 OSM 建筑轮廓 | 几何优化用 CPU + SAM 3 提取需 CUDA GPU（`bf16`） | 含 RPC 光学卫星影像 + 米制 DSM + OSM 建筑矢量 + 单多边形 ROI + 逐瓦片 `Dataset/truth/*.gpkg`（参考真值或同 CRS 空多边形占位图层） + 官方 `sam3.pt` | `preprocess/preprocessing.py`<br>`Code.experiments.sam3_backbone.*`<br>`run.py` |
 
 ### 环境安装与合成冒烟测试
 
@@ -211,26 +211,53 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
    python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT" --paper-tables "$PAPER_TABLES"
    ```
 
-由于参考真值标注不可二次分发，路径 A 直接基于公开包中保存的汇总统计量复算论文图表，而非重新相对受限真值打分。公开包中保存的各方法预测矢量可直接检视，也可通过 `python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"` 与您自有的参考真值数据进行精度评估。
+由于参考真值标注不可二次分发，路径 A 直接基于公开包中保存的汇总统计量复算论文图表，而非重新相对受限真值打分。公开包 `"$DATA_ROOT/predictions/"` 下保存的各方法预测矢量可直接检视，也可按需通过 [`Code/evaluate.py`](Code/evaluate.py)（`python run.py evaluate`）与您自有的同范围米制坐标系参考真值数据进行精度评估：
+
+```bash
+# 可选：将公开包内的预测 GeoPackage（以 Brooklyn 主方案 GAMOF 为例）相对自有同范围参考真值评估
+DATA_ROOT="/path/to/GAMOF_public_data_v1.0"
+PRED_GPKG="$DATA_ROOT/predictions/Brooklyn/guarded_overlap.gpkg"
+REF_GPKG="/path/to/brooklyn_reference.gpkg"
+EVAL_OUT="figures_out/eval_brooklyn"
+
+python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG" --output "$EVAL_OUT"
+```
 
 ---
 
 ## 路径 B（在自有区域数据上运行 GAMOF）
 
-运行自有区域更新需准备以下四项输入：
+运行自有区域更新需准备以下输入与前置文件：
 - 内嵌 RPC 元数据的光学卫星影像；
 - 覆盖同一区域的数字表面模型 DSM（GeoTIFF，米制投影坐标系）；
 - OSM 建筑轮廓数据（`.osm` / `.pbf` 或任意矢量文件）；
-- 单多边形研究区范围文件（ROI）。
+- 单多边形研究区范围文件（ROI）；
+- **在执行第 3 步前备好逐瓦片 `Dataset/truth/<tile_id>.gpkg`**（图层名 `buildings`，与瓦片相同的米制 CRS）——[`Code/experiment.py`](Code/experiment.py)（`dataset_tile`）在启动单瓦片几何优化前会无条件检查该文件是否存在（备有真值时放入真实参考轮廓；纯推理无真值时按下方第 1 步生成同 CRS 空多边形占位图层即可全程跑通）。
 
-1. **构建 400 m 瓦片。** 生成带 48 m 处理上下文缓冲的 400 m 归属瓦片（ownership tiles）：
+1. **构建 400 m 瓦片并准备 `Dataset/truth/<tile_id>.gpkg` 运行前置条件。** 生成带 48 m 处理上下文缓冲的 400 m 归属瓦片（ownership tiles）：
 
    ```bash
    python preprocess/preprocessing.py --output Dataset --region MyCity --prefix mc \
        --crs EPSG:32650 --image scene.tif --dsm dsm.tif --osm buildings.osm --roi roi.gpkg
    ```
 
-   该命令会生成 `Dataset/metadata.csv`、`Dataset/regions/MyCity/`，以及每个瓦片对应的 `image.tif`、`dsm.tif`、`osm.gpkg`、`ownership.gpkg`、`coverage.gpkg` 与 `processing_extent.gpkg`（可选参数 `--bands` 指定从 1 开始计数的影像波段；可选参数 `--dev-fraction` 按确定性连续网格带划分开发集比例，论文在一个研究区上设为 `0.20`）。代码遵循论文工作区布局约定：请在仓库根目录下运行命令，并保持 `Dataset/` 位于仓库根目录。单瓦片运行器还会检查可选的参考真值文件 `Dataset/truth/mc_001.gpkg`（图层名 `buildings`）；若您备有参考真值建筑轮廓，可放入该位置，仅用于精度评估。
+   该命令会生成 `Dataset/metadata.csv`、`Dataset/regions/MyCity/`、`Dataset/ownership.gpkg`，以及每个瓦片对应的 `image.tif`、`dsm.tif`、`osm.gpkg`、`ownership.gpkg`、`coverage.gpkg` 与 `processing_extent.gpkg`（可选参数 `--bands` 指定从 1 开始计数的影像波段；可选参数 `--dev-fraction` 按确定性连续网格带划分开发集比例，论文在一个研究区上设为 `0.20`）。代码遵循论文工作区布局约定：请在仓库根目录下运行命令，并保持 `Dataset/` 位于仓库根目录。
+
+   **第 3 步启动前置条件（`Dataset/truth/<tile_id>.gpkg`）：** `preprocess/preprocessing.py` 不会创建 `Dataset/truth/`，而第 3 步 [`Code/experiments/sam3_backbone/run_cached_tile.py`](Code/experiments/sam3_backbone/run_cached_tile.py) 在启动阶段调用 [`Code/experiment.py`](Code/experiment.py)（`dataset_tile`），会无条件校验 `Dataset/truth/<tile_id>.gpkg`（如 `Dataset/truth/mc_001.gpkg`，图层名 `buildings`，同米制 CRS）是否存在——尽管第 3 步几何优化过程本身完全不读取真值要素。
+   - **备有参考真值时：** 将各瓦片参考建筑多边形分别保存至对应的 `Dataset/truth/<tile_id>.gpkg`（图层名 `buildings`，CRS 与 `--crs` 一致）。
+   - **纯推理无真值时：** 为每个生成的瓦片写入同 CRS 空多边形图层占位文件，即可在无真值条件下完整跑通第 3 步单瓦片几何更新：
+
+     ```bash
+     python -c '
+     from pathlib import Path
+     import geopandas as gpd, pandas as pd
+     for row in pd.read_csv("Dataset/metadata.csv", dtype=str).itertuples():
+         out = Path("Dataset/truth") / f"{row.tile_id}.gpkg"
+         out.parent.mkdir(parents=True, exist_ok=True)
+         if not out.exists():
+             gpd.GeoDataFrame({"building_id": pd.Series(dtype="str")}, geometry=gpd.GeoSeries([], crs=row.crs), crs=row.crs).to_file(out, layer="buildings", driver="GPKG", geometry_type="Polygon")
+     '
+     ```
 
 2. **提取 SAM 3 原生实例缓存。**
    - 按锁定提交（`2345a4ad109ac29c569da749c91d84f10dc08c40`）克隆并安装官方 SAM 3 仓库（详见 [`requirements-sam3.txt`](requirements-sam3.txt)）。
@@ -265,9 +292,9 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
      2. 加载区域级锁定的新增候选白名单（`native_append_whitelist.json`）与一对一重叠替换备选表（`alternatives.json` → `acm.native_instance_alternatives`）；
      3. 启用原生实例安全守卫（`native_safety`、`alignment.native_safety`、`acm.native_safety_enabled`），严格限定仅对既有 OSM 足迹执行刚体配准与主动轮廓形变（`geometry_update_existing_only = true`、`deformation_existing_only = true`），并在高程支撑不足时保留全部足迹（`preserve_all_on_support_failure = true`）；
      4. 关闭旧版 DL 质量过滤（`dl.quality_filter.enabled = false`）并关闭 ACM 后边界规则化（`acm.regularization_enabled = false`）。
-   - **跨瓦片区域归属拼接：** 单瓦片运行完成后，由 [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) 独立执行基于归属瓦片（ownership）的区域级成果拼接。
+   - **自有区域可验证产出层级与区域拼接脚本适用边界：** 对于 `MyCity` 等未预登记的自有区域，路径 B 的可验证最终产出位于**逐瓦片 GeoPackage 层级**（`"$GAMOF_OUT/mc_001/"` 目录）——核心更新成果为 `"$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"`（同目录含阶段产物 `stages.gpkg` 与运行记录 `run.json`），同时输出共享候选对照 `"$GAMOF_OUT/mc_001/common/sam3_standalone.gpkg"`、朴素零重叠融合 `"$GAMOF_OUT/mc_001/common/osm_sam3_zero_overlap.gpkg"` 及 `"$GAMOF_OUT/mc_001/status.json"`（`"state": "tile_development_complete"`）。请注意，仓库内的 [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) **不能直接用于 `MyCity` 等未注册自有区域**：其 `--phase development` 仅筛选 `brooklyn_dev`，`--phase test` 强制核验 [`configs/sam3_backbone/protocol_prospective_v1.json`](configs/sam3_backbone/protocol_prospective_v1.json) 中固定注册的研究区与瓦片集合，且完整路线拼接要求单瓦片运行已预先应用上游锁定的区域候选白名单（`--whitelist`）。
 
-4. **精度评估**（可选，需自备参考真值轮廓）：
+4. **独立精度评估**（按需选跑，底层调用 [`Code/evaluate.py`](Code/evaluate.py)；**仅在 `Dataset/truth/mc_001.gpkg` 存放真实参考真值建筑轮廓时执行**，纯推理空图层占位场景无需运行本步）：
 
    ```bash
    PRED_GPKG="$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"
@@ -281,7 +308,7 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
 
 <br>
 
-[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json) 保存了论文正式实验的预登记协议记录（涵盖 153 个瓦片、7 条 GAMOF 内部路线、22 种对比方法及完整评测规则），予以保留以供方法学透明核查。其中指向非公开中间产物的本地路径均已替换为环境变量占位符，由协议驱动器在运行时动态展开：
+[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json) 保存了论文正式实验的预登记协议记录（涵盖 153 个瓦片、7 条 GAMOF 内部路线、22 种对比方法及完整评测规则；配合 [`Code/experiments/sam3_backbone/formal_v1.py`](Code/experiments/sam3_backbone/formal_v1.py) 执行正式运行与拼接，并由 [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) 在 `brooklyn_dev` 或固定注册的 153 瓦片基准研究区上执行共享候选注册表锁定与归属拼接），予以保留以供方法学透明核查。其中指向非公开中间产物的本地路径均已替换为环境变量占位符，由协议驱动器在运行时动态展开：
 
 - `${GAMOF_SAM3_REPO}`、`${GAMOF_SAM3_CHECKPOINT}` 与 `${GAMOF_EXTERNAL_ROOT}`；
 - `${GAMOF_NATIVE_CACHE_ROOT}`（SAM 3 原生实例缓存根目录）、`${GAMOF_FORMAL_REGISTRY_ROOT}` 与 `${GAMOF_DEVELOPMENT_REGISTRY_ROOT}`（公共候选注册表目录）；

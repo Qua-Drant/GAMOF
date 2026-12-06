@@ -162,7 +162,7 @@ Choose the workflow matching your goal:
 | Track | Goal | Hardware | Required Inputs | Key Entry Points |
 | :--- | :--- | :--- | :--- | :--- |
 | **[Path A](#path-a-reproduce-paper-figures-and-tables)** | Reproduce paper Figs. 5, 6, 8, 9, 11 & Tables 3–4 | CPU only (no GPU required) | Public [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) only (zero restricted data) | `Paper/scripts/build_qualitative_figures_20261006.py`<br>`Paper/scripts/reproduce_tables.py` |
-| **[Path B](#path-b-run-gamof-on-your-own-data)** | Update OSM footprints on your own region | CPU for geometry + CUDA GPU (`bf16`) for SAM 3 | VHR optical image (with RPCs) + metric DSM + OSM buildings + single-polygon ROI + official `sam3.pt` | `preprocess/preprocessing.py`<br>`Code.experiments.sam3_backbone.*`<br>`run.py` |
+| **[Path B](#path-b-run-gamof-on-your-own-data)** | Update OSM footprints on your own region | CPU for geometry + CUDA GPU (`bf16`) for SAM 3 | VHR optical image (with RPCs) + metric DSM + OSM buildings + single-polygon ROI + per-tile `Dataset/truth/*.gpkg` (reference or same-CRS empty placeholder) + official `sam3.pt` | `preprocess/preprocessing.py`<br>`Code.experiments.sam3_backbone.*`<br>`run.py` |
 
 ### Environment Setup & Synthetic Smoke Tests
 
@@ -210,7 +210,17 @@ Verified with Python 3.11 and the package versions pinned in [`requirements.txt`
    python Paper/scripts/reproduce_tables.py --data-root "$DATA_ROOT" --paper-tables "$PAPER_TABLES"
    ```
 
-The reference annotations cannot be redistributed. Path A therefore reproduces the figures and tables from the saved aggregate statistics; it does not re-score predictions against the reference. The saved prediction vectors can be inspected directly, or scored against your own reference footprints with `python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG"`.
+The reference annotations cannot be redistributed. Path A therefore reproduces the figures and tables from the saved aggregate statistics; it does not re-score predictions against the reference. The saved prediction vectors under `"$DATA_ROOT/predictions/"` can be inspected directly, or optionally scored against your own same-extent metric-CRS reference footprints via [`Code/evaluate.py`](Code/evaluate.py) (`python run.py evaluate`):
+
+```bash
+# Optional: score a saved public prediction GeoPackage (e.g., Brooklyn GAMOF) against your own reference footprints
+DATA_ROOT="/path/to/GAMOF_public_data_v1.0"
+PRED_GPKG="$DATA_ROOT/predictions/Brooklyn/guarded_overlap.gpkg"
+REF_GPKG="/path/to/brooklyn_reference.gpkg"
+EVAL_OUT="figures_out/eval_brooklyn"
+
+python run.py evaluate --prediction "$PRED_GPKG" --truth "$REF_GPKG" --output "$EVAL_OUT"
+```
 
 ---
 
@@ -220,16 +230,33 @@ You need:
 - an optical satellite image with embedded RPC metadata;
 - a DSM over the same area (GeoTIFF, metric CRS);
 - OSM buildings (`.osm`/`.pbf` or any vector file);
-- a single-polygon ROI.
+- a single-polygon ROI;
+- a per-tile `Dataset/truth/<tile_id>.gpkg` file (layer `buildings`, same metric CRS) **before launching Step 3** — unconditionally checked for file existence at startup by [`Code/experiment.py`](Code/experiment.py) (`dataset_tile`), even for inference-only geometry execution (place real reference footprints there if available, or create a same-CRS empty polygon placeholder as shown in Step 1).
 
-1. **Tiles.** Build the 400 m ownership tiles with a 48 m processing context:
+1. **Tiles & required `Dataset/truth/<tile_id>.gpkg` setup.** Build the 400 m ownership tiles with a 48 m processing context:
 
    ```bash
    python preprocess/preprocessing.py --output Dataset --region MyCity --prefix mc \
        --crs EPSG:32650 --image scene.tif --dsm dsm.tif --osm buildings.osm --roi roi.gpkg
    ```
 
-   This writes `Dataset/metadata.csv`, `Dataset/regions/MyCity/`, and per-tile `image.tif`, `dsm.tif`, `osm.gpkg`, `ownership.gpkg`, `coverage.gpkg`, and `processing_extent.gpkg` (optional `--bands` selects 1-based image bands; optional `--dev-fraction` creates a deterministic contiguous grid-band dev/test split, set to `0.20` for one region in the paper). The code follows the paper's workspace layout: run commands from the repository root, with `Dataset/` at the root. The tile runner also checks for an optional per-tile reference file `Dataset/truth/mc_001.gpkg` (layer `buildings`); if you have reference footprints, put them there for evaluation only.
+   This writes `Dataset/metadata.csv`, `Dataset/regions/MyCity/`, `Dataset/ownership.gpkg`, and per-tile `image.tif`, `dsm.tif`, `osm.gpkg`, `ownership.gpkg`, `coverage.gpkg`, and `processing_extent.gpkg` (optional `--bands` selects 1-based image bands; optional `--dev-fraction` creates a deterministic contiguous grid-band dev/test split, set to `0.20` for one region in the paper). The code follows the paper's workspace layout: run commands from the repository root, with `Dataset/` at the root.
+
+   **Startup prerequisite (`Dataset/truth/<tile_id>.gpkg`):** `preprocess/preprocessing.py` does not create `Dataset/truth/`, whereas [`Code/experiments/sam3_backbone/run_cached_tile.py`](Code/experiments/sam3_backbone/run_cached_tile.py) invokes [`Code/experiment.py`](Code/experiment.py) (`dataset_tile`), which unconditionally checks that `Dataset/truth/<tile_id>.gpkg` (e.g., `Dataset/truth/mc_001.gpkg`, layer `buildings`, same metric CRS) exists before starting Step 3 — even though Step 3 never reads truth labels during geometry updating.
+   - **If you have reference footprints:** save the reference polygons for each tile to its own `Dataset/truth/<tile_id>.gpkg` (layer `buildings`, matching `--crs`).
+   - **If running inference-only without ground truth:** create a same-CRS empty polygon GeoPackage placeholder per tile so Step 3 runs end-to-end without reference data:
+
+     ```bash
+     python -c '
+     from pathlib import Path
+     import geopandas as gpd, pandas as pd
+     for row in pd.read_csv("Dataset/metadata.csv", dtype=str).itertuples():
+         out = Path("Dataset/truth") / f"{row.tile_id}.gpkg"
+         out.parent.mkdir(parents=True, exist_ok=True)
+         if not out.exists():
+             gpd.GeoDataFrame({"building_id": pd.Series(dtype="str")}, geometry=gpd.GeoSeries([], crs=row.crs), crs=row.crs).to_file(out, layer="buildings", driver="GPKG", geometry_type="Polygon")
+     '
+     ```
 
 2. **SAM 3 native instances.**
    - Install SAM 3 at the pinned commit (`2345a4ad109ac29c569da749c91d84f10dc08c40`; see [`requirements-sam3.txt`](requirements-sam3.txt)).
@@ -264,9 +291,9 @@ You need:
      2. loads the locked regional candidate append whitelist (`native_append_whitelist.json`) and one-to-one overlap-replacement alternatives (`alternatives.json` → `acm.native_instance_alternatives`);
      3. enables native-instance safety checks (`native_safety`, `alignment.native_safety`, `acm.native_safety_enabled`), restricts rigid and contour updates to existing OSM footprints (`geometry_update_existing_only = true`, `deformation_existing_only = true`), and preserves all footprints on height-support failure (`preserve_all_on_support_failure = true`);
      4. disables the legacy DL quality filter (`dl.quality_filter.enabled = false`) and disables post-ACM boundary regularisation (`acm.regularization_enabled = false`).
-   - **Regional assembly:** [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) performs owner-based regional stitching across tiles separately after per-tile execution.
+   - **Verifiable custom-region outputs (per-tile GeoPackage level):** For an unregistered custom region such as `MyCity`, Path B's verifiable deliverables are the **per-tile GeoPackages** written under `"$GAMOF_OUT/mc_001/"` — primarily `"$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"` (updated footprints, accompanied by `stages.gpkg` and `run.json`), alongside `"$GAMOF_OUT/mc_001/common/sam3_standalone.gpkg"`, `"$GAMOF_OUT/mc_001/common/osm_sam3_zero_overlap.gpkg"`, and `"$GAMOF_OUT/mc_001/status.json"` (`"state": "tile_development_complete"`). Note that [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) **cannot be applied directly to unregistered custom regions** (such as `MyCity`): its `--phase development` selects only `brooklyn_dev`, its `--phase test` enforces the fixed pre-registered regions and tile populations in [`configs/sam3_backbone/protocol_prospective_v1.json`](configs/sam3_backbone/protocol_prospective_v1.json), and full-route stitching requires per-tile runs already filtered by an upstream locked regional candidate whitelist (`--whitelist`).
 
-4. **Evaluation** (optional, needs reference footprints):
+4. **Standalone accuracy evaluation** (optional, on-demand via [`Code/evaluate.py`](Code/evaluate.py); run **only** when `Dataset/truth/mc_001.gpkg` holds real reference footprints rather than an inference-only empty placeholder):
 
    ```bash
    PRED_GPKG="$GAMOF_OUT/mc_001/gamof_sam3_tile/buildings.gpkg"
@@ -280,7 +307,7 @@ You need:
 
 <br>
 
-[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json) is the pre-registered protocol of the paper's formal run: 153 tiles, 7 GAMOF routes, 22 compared methods, and the evaluation rules. It is kept for transparency. Paths to intermediate artefacts that are not part of this repository have been replaced by environment-variable placeholders, which the protocol drivers expand at run time:
+[`configs/sam3_backbone/formal_v1.json`](configs/sam3_backbone/formal_v1.json) is the pre-registered protocol of the paper's formal run: 153 tiles, 7 GAMOF routes, 22 compared methods, and the evaluation rules (paired with [`Code/experiments/sam3_backbone/formal_v1.py`](Code/experiments/sam3_backbone/formal_v1.py) for formal execution/assembly and [`Code/experiments/sam3_backbone/assemble_native_regions.py`](Code/experiments/sam3_backbone/assemble_native_regions.py) for shared-registry selection and owner-based stitching on `brooklyn_dev` or the fixed 153-tile benchmark regions). It is kept for transparency. Paths to intermediate artefacts that are not part of this repository have been replaced by environment-variable placeholders, which the protocol drivers expand at run time:
 
 - `${GAMOF_SAM3_REPO}`, `${GAMOF_SAM3_CHECKPOINT}`, and `${GAMOF_EXTERNAL_ROOT}`;
 - `${GAMOF_NATIVE_CACHE_ROOT}` (SAM 3 native caches), `${GAMOF_FORMAL_REGISTRY_ROOT}`, and `${GAMOF_DEVELOPMENT_REGISTRY_ROOT}` (common candidate registries);
