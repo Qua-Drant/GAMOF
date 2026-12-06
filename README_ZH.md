@@ -182,7 +182,7 @@ python -m unittest tests.test_public_smoke tests.test_preprocess_smoke
 1. 从本仓库 GitHub Release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) 下载 `GAMOF_public_data_v1.0.zip` 并解压至**仓库外部目录**（将下方示例中的 `DATA_ROOT` 指向该解压目录）。公开包内含：
    - 清洗后的三城 OSM 建筑提取数据（`osm/`）；
    - Brooklyn、Dandong、Guangzhou 三个研究区全部 22 种对比方法的地面空间预测矢量（`predictions/`，共 66 个 GeoPackage）；
-   - 400 m 正方形处理瓦片网格（`tiles/*/processing_tiles.gpkg`）及瓦片公开元数据（`tiles/metadata_public.csv`，共索引 **182** 个瓦片：包含 **153** 个正式评测瓦片——Brooklyn **120** 个、Dandong **22** 个、Guangzhou **11** 个——以及不参与正式评测的 **29** 个 Brooklyn 开发校准瓦片 `brooklyn_dev`）；
+   - 公开处理网格（`tiles/*/processing_tiles.gpkg`，以 400 m 归属网格为基础，每边外扩 48 m 上下文，处理网格尺寸为 496 m × 496 m）及瓦片公开元数据（`tiles/metadata_public.csv`，共索引 **182** 个瓦片：包含 **153** 个正式评测瓦片——Brooklyn **120** 个、Dandong **22** 个、Guangzhou **11** 个——以及不参与正式评测的 **29** 个 Brooklyn 开发校准瓦片 `brooklyn_dev`）；
    - 已保存的正式评测汇总统计表（`formal_v1/`）。
 
    其中 `MANIFEST.csv` 列出了包内全部文件清单，`methods.csv` 给出了方法内部 ID 与论文方法名称的对应关系。
@@ -352,7 +352,7 @@ GAMOF/
 > **公开成果与受限数据的严格合规边界：**
 > - **公开分发内容（`MIT` + `ODbL 1.0`）**：
 >   - **本仓库源代码与冻结协议配置**：按 **MIT 许可证**（[`LICENSE`](LICENSE)）开源发布。
->   - **公开数据包 [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0)**：因包含并衍生自 OpenStreetMap 数据，按 **开放数据库许可证（ODbL）1.0**（[`NOTICE.md`](NOTICE.md)；© OpenStreetMap contributors）发布，内含 `2026-03-22` 获取并清洗的三城 OSM 建筑数据、全部 22 种评测方法脱敏后的地面预测矢量、未按参考真值裁剪的 400 m 瓦片网格及汇总评估统计表。
+>   - **公开数据包 [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0)**：因包含并衍生自 OpenStreetMap 数据，按 **开放数据库许可证（ODbL）1.0**（[`NOTICE.md`](NOTICE.md)；© OpenStreetMap contributors）发布，内含 `2026-03-22` 获取并清洗的三城 OSM 建筑数据、全部 22 种评测方法脱敏后的地面预测矢量、公开 `tiles/*/processing_tiles.gpkg` 中未按参考真值裁剪的 496 m × 496 m 处理网格（400 m 归属网格每边外扩 48 m 上下文）及汇总评估统计表。
 > - **受许可限制不予分发的内容**：
 >   - 原始商业高分辨率卫星光学影像与 SSR 重建的立体数字表面模型（DSM）；
 >   - 数据供应方生产的地面真值参考建筑标注、任何逐对象真值关联关系、取自真值包的评估 ROI 边界及其派生的裁剪网格图层；

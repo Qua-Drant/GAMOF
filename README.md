@@ -181,7 +181,7 @@ Verified with Python 3.11 and the package versions pinned in [`requirements.txt`
 1. Download `GAMOF_public_data_v1.0.zip` from the GitHub release [`data-v1.0`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0) and unzip it to a directory outside the repository (set `DATA_ROOT` below to that unpacked directory). It contains:
    - the cleaned OSM extracts (`osm/`);
    - the saved ground-space predictions of all 22 compared methods for Brooklyn, Dandong, and Guangzhou (`predictions/`, 66 GeoPackages);
-   - the 400 m square processing-tile grid (`tiles/*/processing_tiles.gpkg`) and tile metadata (`tiles/metadata_public.csv`, which indexes **182** tiles in total: the **153** formal evaluation tiles — **120** in Brooklyn, **22** in Dandong, and **11** in Guangzhou — plus the **29** Brooklyn `brooklyn_dev` calibration tiles excluded from formal evaluation);
+   - the processing-tile grid (a 400 m ownership grid with a 48 m context margin on each side, yielding 496 m × 496 m geometries in `tiles/*/processing_tiles.gpkg`) and tile metadata (`tiles/metadata_public.csv`, which indexes **182** tiles in total: the **153** formal evaluation tiles — **120** in Brooklyn, **22** in Dandong, and **11** in Guangzhou — plus the **29** Brooklyn `brooklyn_dev` calibration tiles excluded from formal evaluation);
    - the saved aggregate evaluation statistics (`formal_v1/`).
 
    `MANIFEST.csv` lists every file and `methods.csv` maps method IDs to the names used in the paper.
@@ -351,7 +351,7 @@ GAMOF/
 > **Clear separation between open artefacts and provider-restricted inputs:**
 > - **Publicly Released (`MIT` + `ODbL 1.0`)**:
 >   - **Source code & protocol configurations** in this repository — released under the **MIT License** ([LICENSE](LICENSE)).
->   - **Public data archive [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0)** — released under the **Open Database License (ODbL) 1.0** ([NOTICE.md](NOTICE.md); © OpenStreetMap contributors), containing cleaned OSM building extracts (retrieved `2026-03-22`), sanitised ground-space predictions for all 22 evaluated methods across Brooklyn, Dandong, and Guangzhou, unclipped 400 m processing-tile grids, and aggregate evaluation statistics.
+>   - **Public data archive [`GAMOF_public_data_v1.0.zip`](https://github.com/Qua-Drant/GAMOF/releases/tag/data-v1.0)** — released under the **Open Database License (ODbL) 1.0** ([NOTICE.md](NOTICE.md); © OpenStreetMap contributors), containing cleaned OSM building extracts (retrieved `2026-03-22`), sanitised ground-space predictions for all 22 evaluated methods across Brooklyn, Dandong, and Guangzhou, unclipped 496 m × 496 m processing geometries in `tiles/*/processing_tiles.gpkg` (400 m ownership grid with a 48 m context margin on each side), and aggregate evaluation statistics.
 > - **Licence-Restricted (Not Redistributed)**:
 >   - Raw commercial VHR satellite imagery and SSR-reconstructed stereo DSMs;
 >   - Provider-produced ground-truth reference annotations, per-object links to them, evaluation ROIs taken from reference packages, and any ROI-clipped grid layers derived from them;
